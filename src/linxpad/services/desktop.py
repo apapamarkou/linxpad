@@ -12,17 +12,18 @@
 
 import logging
 import os
+import shutil
 
 from .icons import IconResolver
 
 logger = logging.getLogger(__name__)
 
 _DESKTOP_DIRS = [
-    "/usr/share/applications",
-    "/usr/local/share/applications",
     os.path.expanduser("~/.local/share/applications"),
-    "/var/lib/flatpak/exports/share/applications",
+    "/usr/local/share/applications",
+    "/usr/share/applications",
     os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+    "/var/lib/flatpak/exports/share/applications",
 ]
 
 
@@ -40,32 +41,69 @@ class DesktopScanner:
             if not os.path.isdir(d):
                 continue
             try:
-                for fname in os.listdir(d):
-                    if not fname.endswith(".desktop"):
-                        continue
-                    info = self._parse(os.path.join(d, fname))
-                    if info:
-                        key = (info["name"], info["exec"])
-                        if key not in seen:
+                for root, _dirs, files in os.walk(d):
+                    for fname in files:
+                        if not fname.endswith(".desktop"):
+                            continue
+                        path = os.path.join(root, fname)
+                        file_id = self._compute_file_id(path, d)
+                        if file_id in seen:
+                            continue
+                        info = self._parse(path, file_id)
+                        if info:
                             found.append(info)
-                            seen.add(key)
-            except PermissionError:
-                logger.warning("Permission denied: %s", d)
+                            seen.add(file_id)
+            except PermissionError as e:
+                logger.warning("Permission denied accessing directory: %s. Error: %s", d, e)
+            except OSError as e:
+                logger.error("Error scanning directory %s: %s", d, e)
         return found
 
-    def _parse(self, filepath: str) -> dict | None:
+    @staticmethod
+    def _compute_file_id(path: str, applications_dir: str) -> str:
+        """Desktop file ID: path relative to applications dir, '/' -> '-', no '.desktop'."""
+        rel = os.path.relpath(path, applications_dir).replace(os.sep, "/")
+        file_id = rel.replace("/", "-")
+        return file_id.removesuffix(".desktop")
+
+    @staticmethod
+    def _split_list(value: str) -> list[str]:
+        return [v for v in value.split(";") if v]
+
+    def _should_include(self, entry: dict) -> bool:
+        """Apply XDG Hidden/OnlyShowIn/NotShowIn/TryExec rules to raw fields."""
+        if str(entry.get("Hidden", "")).lower() in ("true", "1", "yes"):
+            return False
+        current = [
+            d for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if d
+        ]
+        only = self._split_list(entry.get("OnlyShowIn", ""))
+        if "OnlyShowIn" in entry and not any(c in only for c in current):
+            return False
+        not_in = self._split_list(entry.get("NotShowIn", ""))
+        if any(c in not_in for c in current):
+            return False
+        try_exec = entry.get("TryExec")
+        if try_exec and not shutil.which(try_exec):
+            return False
+        return True
+
+    def _parse(self, filepath: str, file_id: str | None = None) -> dict | None:
         try:
             with open(filepath, encoding="utf-8", errors="ignore") as f:
                 content = f.read()
-            return self._parse_content(content, os.path.basename(filepath))
+            return self._parse_content(content, os.path.basename(filepath), file_id)
         except Exception:
             logger.debug("Failed to parse %s", filepath, exc_info=True)
         return None
 
-    def _parse_content(self, content: str, filename: str) -> dict | None:
+    def _parse_content(
+        self, content: str, filename: str, file_id: str | None = None
+    ) -> dict | None:
         try:
             name = exec_cmd = icon = comment = None
             no_display = False
+            xdg: dict = {}
             in_desktop_entry = False
 
             for line in content.splitlines():
@@ -93,11 +131,14 @@ class DesktopScanner:
                     comment = value
                 elif key == "NoDisplay":
                     no_display = value.lower() in ("true", "1", "yes")
+                elif key in ("Hidden", "OnlyShowIn", "NotShowIn", "TryExec"):
+                    xdg.setdefault(key, value)
                 elif key == "Type" and value != "Application":
                     return None
 
-            if name and exec_cmd and not no_display:
+            if name and exec_cmd and not no_display and self._should_include(xdg):
                 return {
+                    "id": file_id or filename.removesuffix(".desktop"),
                     "name": name,
                     "exec": filename,
                     "icon": self._icons.resolve(icon),

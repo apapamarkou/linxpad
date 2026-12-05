@@ -512,3 +512,27 @@ def test_pbt_non_full_page_drag_stays_in_slot_range(item_count):
                 f"App {app.id} sort_id {app.sort_id} outside page 1 slot range "
                 f"[{base}, {base + PAGE_SIZE - 1}] after dragging into {item_count}-item page."
             )
+
+
+def test_update_app_preserves_position_and_scan_counter():
+    """**Validates: Requirements 6.7**"""
+    app = _app("org.x", PAGE_SIZE + 5)
+    app.scan_counter = 2
+    state = make_state(apps={"org.x": app})
+    state.apply_scan_results(
+        [{"id": "org.x", "name": "Renamed", "exec": "new-exec", "icon": "/i.png"}]
+    )
+    updated = state.apps["org.x"]
+    assert (updated.name, updated.exec, updated.icon) == ("Renamed", "new-exec", "/i.png")
+    assert updated.sort_id == PAGE_SIZE + 5
+    assert updated.scan_counter == 0  # found in scan: reset by the scan, not by update_app
+    assert len(state.apps) == 1
+
+
+def test_update_app_direct_keeps_scan_counter_and_folder():
+    app = _app("a", 3, folder_id="f1")
+    app.scan_counter = 2
+    state = make_state(apps={"a": app})
+    assert state.update_app("a", {"name": "N", "sort_id": 99, "scan_counter": 0})
+    assert (app.name, app.sort_id, app.scan_counter, app.folder_id) == ("N", 3, 2, "f1")
+    assert not state.update_app("missing", {"name": "x"})

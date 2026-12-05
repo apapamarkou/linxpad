@@ -36,6 +36,8 @@ _WATCH_DIRS = [
     "/usr/share/applications",
     "/usr/local/share/applications",
     os.path.expanduser("~/.local/share/applications"),
+    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+    "/var/lib/flatpak/exports/share/applications",
 ]
 
 _DEBOUNCE_SECONDS = 3.0
@@ -95,8 +97,11 @@ class DesktopWatcher:
         handler = _Handler(self._on_changed)
         for path in _WATCH_DIRS:
             if os.path.isdir(path):
-                self._observer.schedule(handler, path, recursive=False)
-                logger.debug("Watching %s", path)
+                try:
+                    self._observer.schedule(handler, path, recursive=False)
+                    logger.debug("Watching %s", path)
+                except OSError as exc:
+                    logger.warning("Cannot watch %s: %s", path, exc)
             else:
                 logger.debug("Skipping missing directory %s", path)
         self._observer.start()

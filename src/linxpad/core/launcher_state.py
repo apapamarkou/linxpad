@@ -63,13 +63,14 @@ class LauncherState:
     def apply_scan_results(self, found: list[dict]) -> bool:
         """Merge scan results into current state. Returns True if changed."""
         found_keys = {(a["name"], a["exec"]) for a in found}
+        found_ids = {a["id"] for a in found if a.get("id")}
         managed_keys = {(a.name, a.exec): k for k, a in self.apps.items()}
         changed = False
         counters_changed = False
 
         for key, app_id in list(managed_keys.items()):
             app = self.apps[app_id]
-            if key not in found_keys:
+            if key not in found_keys and app_id not in found_ids:
                 # Increment scan counter; only remove after grace period
                 app.scan_counter += 1
                 counters_changed = True
@@ -93,8 +94,9 @@ class LauncherState:
         max_sort = max(max_sort, max((f.sort_id for f in self.folders.values()), default=-1))
         for info in found:
             key = (info["name"], info["exec"])
-            if key not in managed_keys:
-                app_id = str(uuid.uuid4())
+            # Legacy state entries (UUID ids) are matched by (name, exec) and keep their id
+            if key not in managed_keys and info.get("id") not in self.apps:
+                app_id = info.get("id") or str(uuid.uuid4())
                 max_sort += 1
                 self.apps[app_id] = Application(
                     id=app_id,
@@ -107,6 +109,10 @@ class LauncherState:
                 )
                 changed = True
 
+        for info in found:
+            if info.get("id") in self.apps and self.update_app(info["id"], info):
+                changed = True
+
         for app in self.apps.values():
             if app.icon_name:
                 resolved = self._icons.resolve(app.icon_name)
@@ -117,6 +123,22 @@ class LauncherState:
         # Persist counter-only updates too (Req 1.2) without signalling a UI change
         if changed or counters_changed:
             self.save()
+        return changed
+
+    def update_app(self, app_id: str, info: dict) -> bool:
+        """Update name/icon/exec of an existing app by ID, keeping sort_id,
+        folder membership and scan_counter. Returns True if anything changed."""
+        app = self.apps.get(app_id)
+        if not app:
+            return False
+        changed = False
+        for field in ("name", "icon", "exec"):
+            value = info.get(field)
+            if value is not None and value != getattr(app, field):
+                setattr(app, field, value)
+                changed = True
+        if changed:
+            logger.info("Updated app %s in place", app_id)
         return changed
 
     # ── grid helpers ─────────────────────────────────────────────────────────
