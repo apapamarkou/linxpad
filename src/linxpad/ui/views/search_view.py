@@ -183,7 +183,7 @@ class SearchView(QScrollArea):
 
     def _make_app_launcher(self, app: dict):
         def _launch():
-            success, error = ApplicationLauncher.launch(app["exec"])
+            success, error = ApplicationLauncher.launch(app["id"])
             if success:
                 self._hide()
             else:

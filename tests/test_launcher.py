@@ -74,3 +74,13 @@ def test_launch_still_running_after_timeout_succeeds():
     proc.wait.side_effect = subprocess.TimeoutExpired(cmd="gtk-launch", timeout=0.1)
     with patch("linxpad.services.launcher.subprocess.Popen", return_value=proc):
         assert ApplicationLauncher.launch(APP_ID) == (True, "")
+
+
+def test_launch_passes_single_argv_element_without_shell():
+    proc = MagicMock()
+    proc.wait.return_value = 0
+    weird = "evil.desktop; rm -rf / $(x)"
+    with patch("linxpad.services.launcher.subprocess.Popen", return_value=proc) as popen:
+        ApplicationLauncher.launch(weird)
+    assert popen.call_args.args[0] == ["gtk-launch", weird]
+    assert not popen.call_args.kwargs.get("shell", False)

@@ -22,8 +22,8 @@ from linxpad.ui.views import search_view as sv  # noqa: E402
 from linxpad.ui.views.search_view import SearchView  # noqa: E402
 
 APPS = [
-    {"name": "Firefox", "exec": "firefox", "comment": "Browser", "icon": ""},
-    {"name": "Files", "exec": "files", "comment": "", "icon": ""},
+    {"id": "firefox", "name": "Firefox", "exec": "firefox", "comment": "Browser", "icon": ""},
+    {"id": "files", "name": "Files", "exec": "files", "comment": "", "icon": ""},
 ]
 FILES = [
     {"name": "notes.txt", "path": os.path.expanduser("~/notes.txt"), "is_dir": False},
@@ -359,3 +359,16 @@ def test_open_helper_swallows_errors(monkeypatch):
 
     monkeypatch.setattr(sv.subprocess, "Popen", boom)
     sv._open(["xdg-open", "x"])
+
+
+def test_search_result_launches_with_its_id_not_exec(qapp, hidden, monkeypatch):
+    apps = [{"id": "org.x.App.desktop", "name": "Xapp", "exec": "x --flag %U", "icon": ""}]
+    v = _make(qapp, hidden, FakeService(apps=apps, files=[]))
+    launched = []
+    monkeypatch.setattr(
+        sv.ApplicationLauncher, "launch", lambda cmd: (launched.append(cmd) or (True, ""))
+    )
+    v.set_query("xa")
+    v.launch_first()
+    assert launched == ["org.x.App.desktop"]
+    v.cancel_web_search()

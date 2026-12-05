@@ -537,3 +537,52 @@ def test_update_app_direct_keeps_scan_counter_and_folder():
     assert state.update_app("a", {"name": "N", "sort_id": 99, "scan_counter": 0})
     assert (app.name, app.sort_id, app.scan_counter, app.folder_id) == ("N", 3, 2, "f1")
     assert not state.update_app("missing", {"name": "x"})
+
+
+# Feature: linxpad-review-fixes-round-2, Property 4: Scan identity and idempotence
+# **Validates: Requirements 6.2, 7.1, 7.3, 7.4**
+@settings(max_examples=100, deadline=None)
+@given(
+    ids=st.lists(
+        st.text(alphabet="abcdefghij0123456789-.", min_size=1, max_size=12),
+        min_size=1,
+        max_size=15,
+        unique=True,
+    ),
+    names=st.lists(st.sampled_from(["A", "B", "C"]), min_size=15, max_size=15),
+    execs=st.lists(st.sampled_from(["x", "y"]), min_size=15, max_size=15),
+)
+def test_property_4_scan_identity_and_idempotence(ids, names, execs):
+    found = [{"id": i, "name": names[n], "exec": execs[n]} for n, i in enumerate(ids)]
+    state = make_state()
+
+    assert state.apply_scan_results([dict(f) for f in found]) is True
+    assert sorted(state.apps) == sorted(ids)
+    assert all(a.desktop_id == a.id for a in state.apps.values())
+
+    before = {k: (a.folder_id, a.sort_id, a.scan_counter) for k, a in state.apps.items()}
+    assert state.apply_scan_results([dict(f) for f in found]) is False
+    assert sorted(state.apps) == sorted(ids)
+    after = {k: (a.folder_id, a.sort_id, a.scan_counter) for k, a in state.apps.items()}
+    assert after == before
+
+
+def test_legacy_name_exec_match_applies_when_desktop_id_is_none():
+    state = make_state(apps={"old": _app("old", 0)})
+    state.apply_scan_results(
+        [{"id": "new.desktop", "name": "old", "exec": "old.desktop"}]
+    )
+    assert list(state.apps) == ["old"]
+    assert state.apps["old"].desktop_id == "new.desktop"
+
+
+def test_legacy_name_exec_match_skipped_when_desktop_id_set():
+    existing = _app("old", 0)
+    existing.desktop_id = "old.desktop"
+    state = make_state(apps={"old": existing})
+    state.apply_scan_results(
+        [{"id": "other.desktop", "name": "old", "exec": "old.desktop"}]
+    )
+    assert "other.desktop" in state.apps
+    assert state.apps["old"].desktop_id == "old.desktop"
+    assert state.apps["old"].scan_counter == 1

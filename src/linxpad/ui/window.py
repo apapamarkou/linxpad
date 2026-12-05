@@ -471,7 +471,8 @@ class LauncherWindow(QMainWindow):
             self._launch_app(item_id)
 
     def _launch_app(self, item_id: str) -> None:
-        success, error = ApplicationLauncher.launch(self.state.apps[item_id].exec)
+        app = self.state.apps[item_id]
+        success, error = ApplicationLauncher.launch(app.desktop_id or app.exec)
         if success:
             self._hide_self()
         else:

@@ -586,3 +586,23 @@ def test_save_warning_once_per_failure_streak(win):
         win.state.last_save_ok = False
         win._check_save_result()
         assert warn.call_count == 2
+
+
+def test_launch_app_prefers_desktop_id_over_exec(win):
+    win.state.apps["a3"].desktop_id = "gamma.desktop"
+    with (
+        patch("linxpad.ui.window.ApplicationLauncher.launch", return_value=(True, "")) as m,
+        patch.object(win, "_hide_self"),
+    ):
+        win._launch_app("a3")
+    m.assert_called_once_with("gamma.desktop")
+
+
+def test_launch_app_falls_back_to_exec_without_desktop_id(win):
+    win.state.apps["a3"].desktop_id = None
+    with (
+        patch("linxpad.ui.window.ApplicationLauncher.launch", return_value=(True, "")) as m,
+        patch.object(win, "_hide_self"),
+    ):
+        win._launch_app("a3")
+    m.assert_called_once_with("a3.desktop")

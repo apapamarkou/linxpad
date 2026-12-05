@@ -13,7 +13,7 @@
 from dataclasses import dataclass, field
 
 _KNOWN_KEYS = frozenset(
-    {"id", "name", "exec", "icon", "icon_name", "folderId", "sortId", "scan_counter", "comment"}
+    {"id", "name", "exec", "icon", "icon_name", "folderId", "sortId", "scan_counter", "comment", "desktop_id"}
 )
 
 
@@ -28,6 +28,7 @@ class Application:
     sort_id: int = 0
     scan_counter: int = 0
     comment: str | None = None
+    desktop_id: str | None = None
     extra: dict = field(default_factory=dict, repr=False, compare=False)
 
     def to_dict(self) -> dict:
@@ -42,6 +43,7 @@ class Application:
             "sortId": self.sort_id,
             "scan_counter": self.scan_counter,
             "comment": self.comment,
+            "desktop_id": self.desktop_id,
         }
 
     @classmethod
@@ -56,5 +58,6 @@ class Application:
             sort_id=d.get("sortId", 0),
             scan_counter=d.get("scan_counter", 0),
             comment=d.get("comment"),
+            desktop_id=d.get("desktop_id"),
             extra={k: v for k, v in d.items() if k not in _KNOWN_KEYS},
         )

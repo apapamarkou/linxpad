@@ -64,15 +64,31 @@ class LauncherState:
 
     def apply_scan_results(self, found: list[dict]) -> bool:
         """Merge scan results into current state. Returns True if changed."""
-        found_keys = {(a["name"], a["exec"]) for a in found}
-        found_ids = {a["id"] for a in found if a.get("id")}
-        managed_keys = {(a.name, a.exec): k for k, a in self.apps.items()}
+        managed_keys: dict[tuple, list[str]] = {}
+        for k, a in self.apps.items():
+            managed_keys.setdefault((a.name, a.exec), []).append(k)
+        # Resolve each scan result to an existing app id: by id first, then legacy
+        # (name, exec) only for apps without a desktop_id.
+        matched: dict[int, str] = {}
+        claimed: set[str] = set()
+        for i, info in enumerate(found):
+            if info.get("id") in self.apps and info["id"] not in claimed:
+                matched[i] = info["id"]
+                claimed.add(info["id"])
+        for i, info in enumerate(found):
+            if i in matched:
+                continue
+            for cand in managed_keys.get((info["name"], info["exec"]), []):
+                if cand not in claimed and self.apps[cand].desktop_id is None:
+                    matched[i] = cand
+                    claimed.add(cand)
+                    break
         changed = False
         counters_changed = False
 
-        for key, app_id in list(managed_keys.items()):
+        for app_id in list(self.apps):
             app = self.apps[app_id]
-            if key not in found_keys and app_id not in found_ids:
+            if app_id not in claimed:
                 # Increment scan counter; only remove after grace period
                 app.scan_counter += 1
                 counters_changed = True
@@ -95,11 +111,11 @@ class LauncherState:
 
         max_sort = max((a.sort_id for a in self.apps.values()), default=-1)
         max_sort = max(max_sort, max((f.sort_id for f in self.folders.values()), default=-1))
-        for info in found:
-            key = (info["name"], info["exec"])
-            # Legacy state entries (UUID ids) are matched by (name, exec) and keep their id
-            if key not in managed_keys and info.get("id") not in self.apps:
+        for i, info in enumerate(found):
+            if i not in matched:
                 app_id = info.get("id") or str(uuid.uuid4())
+                if app_id in self.apps:
+                    continue
                 max_sort += 1
                 self.apps[app_id] = Application(
                     id=app_id,
@@ -109,11 +125,14 @@ class LauncherState:
                     icon_name=info.get("icon_name"),
                     comment=info.get("comment"),
                     sort_id=max_sort,
+                    desktop_id=info.get("id"),
                 )
+                matched[i] = app_id
                 changed = True
 
-        for info in found:
-            if info.get("id") in self.apps and self.update_app(info["id"], info):
+        for i, info in enumerate(found):
+            app_id = matched.get(i)
+            if app_id in self.apps and self.update_app(app_id, info):
                 changed = True
 
         for app in self.apps.values():
@@ -140,6 +159,10 @@ class LauncherState:
             if value is not None and value != getattr(app, field):
                 setattr(app, field, value)
                 changed = True
+        new_id = info.get("id")
+        if new_id and new_id != app.desktop_id:
+            app.desktop_id = new_id
+            changed = True
         if changed:
             logger.info("Updated app %s in place", app_id)
         return changed
