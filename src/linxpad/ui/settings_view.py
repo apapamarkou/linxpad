@@ -144,11 +144,11 @@ class SettingsView(QWidget):
         layout.addWidget(title)
 
         # Columns
-        self._cols_slider, cols_row = self._make_slider("Columns", 5, 12, settings.cols)
+        self._cols_slider, cols_row = self._make_slider("Columns", 1, 16, settings.cols)
         layout.addLayout(cols_row)
 
         # Rows
-        self._rows_slider, rows_row = self._make_slider("Rows", 2, 6, settings.rows)
+        self._rows_slider, rows_row = self._make_slider("Rows", 1, 10, settings.rows)
         layout.addLayout(rows_row)
 
         # Spacing (5 steps → indices 0-4 mapping to _SPACING_STEPS)
@@ -162,8 +162,8 @@ class SettingsView(QWidget):
         self._update_spacing_label(sp_idx)
 
         # Transparency
-        transp = max(50, min(100, round(settings.opacity * 100)))
-        self._transp_slider, transp_row = self._make_slider("Transparency %", 50, 100, transp)
+        transp = max(0, min(100, round(settings.opacity * 100)))
+        self._transp_slider, transp_row = self._make_slider("Transparency %", 0, 100, transp)
         layout.addLayout(transp_row)
 
         # Keep previous state
@@ -279,7 +279,7 @@ class SettingsView(QWidget):
             o["cols"],
             o["rows"],
             _SPACING_STEPS[self._spacing_to_idx(o["spacing"])],
-            max(50, min(100, round(o["opacity"] * 100))),
+            max(0, min(100, round(o["opacity"] * 100))),
             o["keep_previous_state"],
             o["web_search_enabled"],
         )

@@ -61,8 +61,18 @@ def opened(monkeypatch):
     return calls
 
 
-def _make(qapp, hidden, service=None):
-    return SearchView(service or FakeService(), None, lambda: hidden.append(1))
+def _make(qapp, hidden, service=None, web_enabled=True):
+    svc = service or FakeService()
+    v = SearchView(svc, None, lambda: hidden.append(1), web_search_enabled=web_enabled)
+    ctl = v._files
+
+    def _fake_search(query):
+        ctl._active_id = ctl._next_id = ctl._next_id + 1
+        for item in svc.file_results(query):
+            ctl.on_result(ctl._active_id, item)
+
+    ctl.search = _fake_search
+    return v
 
 
 @pytest.fixture
@@ -316,6 +326,31 @@ def test_web_result_row_click_opens_url(view, hidden, opened):
     view.rows[-1]._on_click()
     assert opened == [["xdg-open", "https://a.example/x"]]
     assert hidden == [1]
+
+
+# ── web search toggle (privacy) ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("query", ["long query text", "12345678"])
+def test_toggle_off_shows_no_web_row_or_section(qapp, hidden, query):
+    v = _make(qapp, hidden, web_enabled=False)
+    v.set_query(query)
+    assert not any(isinstance(r, WebSearchRow) for r in v.rows)
+    assert not any(t.startswith("WEB") for t in _header_texts(v))
+    assert v._web_header is None
+
+
+def test_toggle_off_removes_existing_web_row_on_next_render(qapp, hidden):
+    state = {"on": True}
+    v = _make(qapp, hidden)
+    v._web_search_enabled = lambda: state["on"]
+    v.set_query("long query text")
+    assert any(isinstance(r, WebSearchRow) for r in v.rows)
+    state["on"] = False
+    v.set_query("long query text")
+    assert not any(isinstance(r, WebSearchRow) for r in v.rows)
+    assert not any(t.startswith("WEB") for t in _header_texts(v))
+    v.cancel_web_search()
 
 
 def test_open_helper_swallows_errors(monkeypatch):

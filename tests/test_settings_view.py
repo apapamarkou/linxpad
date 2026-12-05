@@ -239,3 +239,81 @@ def test_click_inside_panel_does_not_apply(view):
     view._keep_cb.setChecked(True)
     view.mousePressEvent(_click(view, view._panel.geometry().center()))
     assert emitted == []
+
+
+# ── slider range consistency (UISettings bounds) ─────────────────────────────
+
+
+def _write_conf(tmp, cols, rows, spacing, transparency, keep, web):
+    path = os.path.join(tmp, "settings.conf")
+    with open(path, "w") as f:
+        f.write(
+            f"cols={cols}\nrows={rows}\nspacing={spacing}\n"
+            f"transparency={transparency}\nkeep-previous-state={keep}\n"
+            f"web-search-enabled={web}\n"
+        )
+    return path
+
+
+@settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    cols=st.integers(1, 16),
+    rows=st.integers(1, 10),
+    transparency=st.integers(0, 100),
+)
+def test_slider_range_covers_persisted_values(cols, rows, transparency):
+    """Property 3: A persisted setting value is never outside its slider's range.
+
+    **Validates: Requirements 3.4, 3.6**
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        ui = UISettings(_write_conf(tmp, cols, rows, 10, transparency, "yes", "no"))
+        view = SettingsView(ui)
+        assert view._cols_slider.value() == cols
+        assert view._rows_slider.value() == rows
+        assert view._transp_slider.value() == transparency
+        view.deleteLater()
+
+
+@settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(
+    cols=st.integers(1, 16),
+    rows=st.integers(1, 10),
+    spacing=st.sampled_from([10, 20, 30, 40, 50, 60]),
+    transparency=st.integers(0, 100),
+    keep=st.sampled_from(["yes", "no"]),
+    web=st.sampled_from(["yes", "no"]),
+)
+def test_noop_open_close_changes_nothing(cols, rows, spacing, transparency, keep, web):
+    """Property 4: Opening and closing Settings without edits never changes a value.
+
+    **Validates: Requirements 3.5**
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        ui = UISettings(_write_conf(tmp, cols, rows, spacing, transparency, keep, web))
+        view = SettingsView(ui)
+        emitted = []
+        view.closed.connect(lambda *a: emitted.append(a))
+        assert view.has_changes() is False
+        view._apply_and_close()
+        assert emitted == []
+        view.deleteLater()
+
+
+def test_boundary_max_values_open_close_unchanged(tmp_path):
+    """Regression: cols=16, rows=10, transparency=100 survive open/close."""
+    path = _write_conf(str(tmp_path), 16, 10, 10, 100, "yes", "no")
+    with open(path, "rb") as f:
+        before = f.read()
+    ui = UISettings(path)
+    view = SettingsView(ui)
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    assert view._cols_slider.value() == 16
+    assert view._rows_slider.value() == 10
+    assert view._transp_slider.value() == 100
+    view._apply_and_close()
+    assert emitted == []
+    with open(path, "rb") as f:
+        assert f.read() == before
+    view.deleteLater()

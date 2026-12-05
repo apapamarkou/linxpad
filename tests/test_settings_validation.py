@@ -29,12 +29,12 @@ def test_transparency_valid_range_unchanged(tmp_path, t):
 
 
 @pytest.mark.parametrize(
-    "t,expected", [(49, 50), (10, 50), (0, 50), (-5, 50), (101, 100), (500, 100)]
+    "t,expected", [(49, 49), (10, 10), (0, 0), (-5, 0), (101, 100), (500, 100)]
 )
 def test_transparency_out_of_range_clamped_in_view(tmp_path, t, expected):
     ui = _ui(tmp_path, transparency=t)
     view = SettingsView(ui)
-    assert view._transp_slider.minimum() == 50
+    assert view._transp_slider.minimum() == 0
     assert view._transp_slider.maximum() == 100
     assert view._transp_slider.value() == expected
     view.deleteLater()

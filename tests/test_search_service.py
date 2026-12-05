@@ -4,6 +4,8 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from linxpad.ui.services import search_service as ss
 from linxpad.ui.services.search_service import SearchService, WebSearchController
@@ -207,3 +209,12 @@ def test_disabling_stops_pending_timer(qapp):
     state["on"] = False
     c.search("long enough query")
     assert not c._timer.isActive()
+
+
+# Feature: linxpad-packaging-hardening, Property 1: web-search row visibility is exactly
+# `enabled AND query length > 8`
+# **Validates: Requirements 2.1, 2.2, 2.4**
+@settings(max_examples=100)
+@given(query=st.text(), enabled=st.booleans())
+def test_show_web_search_property(query, enabled):
+    assert SearchService.show_web_search(query, enabled) == (enabled and len(query) > 8)

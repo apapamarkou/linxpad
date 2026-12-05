@@ -37,3 +37,11 @@ packaging/output/
 .agents/
 
 .kiro/
+
+# Coverage / test artifacts
+.coverage
+htmlcov/
+.hypothesis/
+
+# KDE folder metadata
+.directory

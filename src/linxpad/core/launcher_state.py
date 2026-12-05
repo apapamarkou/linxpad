@@ -84,7 +84,8 @@ class LauncherState:
                         if app_id in self.folders[folder_id].app_ids:
                             self.folders[folder_id].app_ids.remove(app_id)
                     # Compact the page this app was on before removing it
-                    self._compact_page_of(sort_id_to_compact)
+                    if folder_id is None:
+                        self._compact_page_of(sort_id_to_compact)
                     changed = True
             elif app.scan_counter:
                 app.scan_counter = 0  # Reset counter when app is found

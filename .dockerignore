@@ -40,6 +40,5 @@ docs/images/
 *.swo
 
 # Git history is needed by packaging scripts (git archive), so .git is NOT excluded.
-docs/Review.md
 Archive.zip
 

@@ -43,6 +43,10 @@ class SearchService:
     def needs_web_search(query: str) -> bool:
         return len(query) > 8
 
+    @staticmethod
+    def show_web_search(query: str, web_search_enabled: bool) -> bool:
+        return web_search_enabled and SearchService.needs_web_search(query)
+
 
 class WebSearchController:
     """Owns the debounce timer and WebSearchWorker; decoupled from the window."""

@@ -17,6 +17,7 @@ import urllib.parse
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QMessageBox, QScrollArea, QVBoxLayout, QWidget
 
+from ...services.filesearch import FilesearchController
 from ...services.launcher import ApplicationLauncher
 from ..components import FileRow, SearchRow, SectionHeader, WebResultRow, WebSearchRow
 from ..services import SearchService, WebSearchController
@@ -46,9 +47,13 @@ class SearchView(QScrollArea):
         self._service = search_service
         self._icon_resolver = icon_resolver
         self._hide = hide_fn
+        self._web_search_enabled = web_search_enabled
         self._web = WebSearchController(
             on_results=self._apply_web_results, web_search_enabled=web_search_enabled
         )
+        self._files = FilesearchController(max_results=50)
+        self._files.on_result = self._on_file_result
+        self._files.on_finished = self._on_files_finished
 
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -65,20 +70,28 @@ class SearchView(QScrollArea):
         self.rows: list = []
         self.selected: int = 0
         self._web_header: SectionHeader | None = None
+        self._file_header: SectionHeader | None = None
+        self._web_anchor: SectionHeader | None = None
+        self._app_count = 0
+        self._file_count = 0
 
     # ── public ───────────────────────────────────────────────────────────────
 
     def set_query(self, query: str) -> None:
         self._web.cancel()
+        self._files.cancel()
         self._clear()
         app_results = self._service.app_results(query)
-        file_results = self._service.file_results(query)
-        self._render(app_results, file_results, query)
+        self._render(app_results, query)
+        self._files.search(query)
         if SearchService.needs_web_search(query):
             self._web.search(query)
 
     def cancel_web_search(self) -> None:
         self._web.cancel()
+
+    def cancel_file_search(self) -> None:
+        self._files.cancel()
 
     def highlight(self, index: int) -> None:
         for i, row in enumerate(self.rows):
@@ -93,28 +106,47 @@ class SearchView(QScrollArea):
 
     # ── private rendering ────────────────────────────────────────────────────
 
-    def _render(self, app_results, file_results, query: str) -> None:
+    def _render(self, app_results, query: str) -> None:
         if app_results:
             self._insert(SectionHeader("APPLICATIONS"))
             for app in app_results:
                 row = SearchRow(app, self._make_app_launcher(app), self._icon_resolver)
                 self._insert(row)
                 self.rows.append(row)
+        self._app_count = len(app_results)
 
-        if file_results:
-            self._insert(SectionHeader("FILE SYSTEM"))
-            for item in file_results:
-                row = FileRow(item, self._make_file_opener(item["path"]))
-                self._insert(row)
-                self.rows.append(row)
-
-        if len(query) > 8:
-            self._insert(SectionHeader("WEB SEARCH"))
+        if SearchService.show_web_search(query, self._is_web_enabled()):
+            self._web_anchor = SectionHeader("WEB SEARCH")
+            self._insert(self._web_anchor)
             web_row = WebSearchRow(query, self._make_web_opener(query))
             self._insert(web_row)
             self.rows.append(web_row)
             self._web_header = SectionHeader("WEB RESULTS  ·  searching…")
             self._insert(self._web_header)
+
+    def _is_web_enabled(self) -> bool:
+        enabled = self._web_search_enabled
+        return bool(enabled() if callable(enabled) else enabled)
+
+    def _on_file_result(self, query_id: int, item: dict) -> None:
+        if not self._files.is_current_id(query_id):
+            return
+        if self._file_header is None:
+            self._file_header = SectionHeader("FILE SYSTEM")
+            self._insert_before_web(self._file_header)
+        row = FileRow(item, self._make_file_opener(item["path"]))
+        self._insert_before_web(row)
+        self.rows.insert(self._app_count + self._file_count, row)
+        self._file_count += 1
+
+    def _on_files_finished(self, query_id: int) -> None:
+        pass
+
+    def _insert_before_web(self, widget: QWidget) -> None:
+        idx = self._vbox.indexOf(self._web_anchor) if self._web_anchor else -1
+        if idx < 0:
+            idx = self._vbox.count() - 1
+        self._vbox.insertWidget(idx, widget)
 
     def _apply_web_results(self, results: list) -> None:
         if self._web_header is None:
@@ -139,6 +171,10 @@ class SearchView(QScrollArea):
         self.rows = []
         self.selected = 0
         self._web_header = None
+        self._file_header = None
+        self._web_anchor = None
+        self._app_count = 0
+        self._file_count = 0
 
     def _insert(self, widget: QWidget) -> None:
         self._vbox.insertWidget(self._vbox.count() - 1, widget)
