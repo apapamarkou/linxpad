@@ -36,7 +36,7 @@ import linxpad.core
 print('linxpad core import OK')
 PYEOF
         QT6LIB=\$SROOT/opt/python3.11/lib/python3.11/site-packages/PyQt6/Qt6/lib
-        LD_LIBRARY_PATH="\$SROOT/usr/lib:\$QT6LIB" \
+        LD_LIBRARY_PATH=\$SROOT/usr/lib:\$QT6LIB \
         \$SROOT/opt/python3.11/bin/python3.11 /tmp/check_import.py
 
         echo '→ ldd on libqxcb.so'

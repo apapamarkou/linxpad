@@ -16,10 +16,11 @@
 # Usage: ./uninstall [--wipe] [--global]
 set -euo pipefail
 
-RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'
+RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
 ok()  { echo -e "${GREEN}✓${NC} $*"; }
 info(){ echo -e "${CYAN}→${NC} $*"; }
+warn(){ echo -e "${YELLOW}⚠${NC} $*" >&2; }
 die() { echo -e "${RED}✗${NC} $*" >&2; exit 1; }
 
 WIPE=0
@@ -51,7 +52,25 @@ raise SystemExit(0 if (pathlib.Path(sysconfig.get_path('stdlib')) / 'EXTERNALLY-
 " 2>/dev/null; then
     PIP_ARGS+=(--break-system-packages)
 fi
-$SUDO_PREFIX pip3 uninstall "${PIP_ARGS[@]}" linxpad 2>/dev/null || $SUDO_PREFIX python3 -m pip uninstall "${PIP_ARGS[@]}" linxpad 2>/dev/null || true
+PIP_ERR=""
+if ! PIP_ERR="$($SUDO_PREFIX pip3 uninstall "${PIP_ARGS[@]}" linxpad 2>&1)"; then
+    if ! PIP_ERR="$($SUDO_PREFIX python3 -m pip uninstall "${PIP_ARGS[@]}" linxpad 2>&1)"; then
+        if ! grep -qiE 'not installed|no such' <<<"$PIP_ERR"; then
+            warn "pip uninstall failed: $PIP_ERR"
+        fi
+    fi
+fi
+if [[ $GLOBAL -eq 0 ]]; then
+    PROFILE="$HOME/.profile"
+    PATH_LINE='export PATH="$HOME/.local/bin:$PATH"'
+    if [[ -f "$PROFILE" ]] && grep -qxF "$PATH_LINE" "$PROFILE"; then
+        PROFILE_TMP="$(mktemp)"
+        grep -vxF "$PATH_LINE" "$PROFILE" > "$PROFILE_TMP" || true
+        cat "$PROFILE_TMP" > "$PROFILE"
+        rm -f "$PROFILE_TMP"
+        ok "Removed ~/.local/bin PATH line from $PROFILE"
+    fi
+fi
 $SUDO_PREFIX rm -f "$ICONS_DIR/linxpad.png" "$ICONS_DIR/linxpad-glow.png"
 $SUDO_PREFIX rm -f "$APPS_DIR/linxpad.desktop"
 $SUDO_PREFIX update-desktop-database "$APPS_DIR" 2>/dev/null || true

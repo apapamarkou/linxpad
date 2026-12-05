@@ -23,7 +23,6 @@ echo "→ Building openSUSE $SUSE_VER RPM in Docker"
 # Pre-build the wheel on the host so the container doesn't need hatchling
 WHEEL_DIR="$(mktemp -d)"
 python3 -m pip wheel "$REPO_ROOT" --no-deps -w "$WHEEL_DIR" -q
-WHEEL="$(ls "$WHEEL_DIR"/linxpad-*.whl)"
 
 docker run --rm \
     -v "$REPO_ROOT:/src:ro,z" \

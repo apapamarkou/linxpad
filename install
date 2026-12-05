@@ -54,7 +54,7 @@ ask() {
 
 # ── Welcome ───────────────────────────────────────────────────────────────────
 
-printf '\033c'
+[[ $NON_INTERACTIVE -eq 0 ]] && printf '\033c'
 echo -e "${BOLD}${CYAN}"
 echo "  ██╗     ██╗███╗   ██╗██╗  ██╗██████╗  █████╗ ██████╗ "
 echo "  ██║     ██║████╗  ██║╚██╗██╔╝██╔══██╗██╔══██╗██╔══██╗"
@@ -244,12 +244,10 @@ fi
 if [[ $GLOBAL -eq 1 ]]; then
     ICONS_DIR="/usr/local/share/icons/hicolor/256x256/apps"
     APPS_DIR="/usr/local/share/applications"
-    TARGET_USER=""
     SUDO_PREFIX="sudo"
 else
     ICONS_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
     APPS_DIR="$HOME/.local/share/applications"
-    TARGET_USER="$HOME"
     SUDO_PREFIX=""
 fi
 mkdir -p "$ICONS_DIR" "$APPS_DIR"
