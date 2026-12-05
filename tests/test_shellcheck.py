@@ -15,7 +15,5 @@ def test_shellcheck_zero_findings():
     files += sorted((ROOT / "packaging/scripts").glob("*.sh"))
     files += sorted((ROOT / "packaging/tests").glob("*.sh"))
     files = [str(f) for f in files if f.exists()]
-    result = subprocess.run(
-        ["shellcheck", "-S", "error", *files], capture_output=True, text=True
-    )
+    result = subprocess.run(["shellcheck", "-S", "error", *files], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr

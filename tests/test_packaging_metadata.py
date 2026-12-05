@@ -31,8 +31,7 @@ def test_rpm_changelog_no_placeholder_dates():
     """Validates: Requirements 18.2"""
     spec = (ROOT / "packaging/specs/linxpad.spec").read_text()
     entries = {
-        v: d
-        for d, v in re.findall(r"^\* (\w{3} \w{3} \d{2} \d{4}) .* - (\S+)$", spec, re.M)
+        v: d for d, v in re.findall(r"^\* (\w{3} \w{3} \d{2} \d{4}) .* - (\S+)$", spec, re.M)
     }
     assert entries["1.1.0"] != entries["1.3.0"]
     assert "Wed Jan 01 2025" not in entries.values()

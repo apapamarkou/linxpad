@@ -32,8 +32,7 @@ def test_startup_wm_class_is_lowercase_linxpad():
     lines = DESKTOP_FILE.read_text().splitlines()
     assert "StartupWMClass=linxpad" in lines
     assert not any(
-        line.startswith("StartupWMClass=") and line != "StartupWMClass=linxpad"
-        for line in lines
+        line.startswith("StartupWMClass=") and line != "StartupWMClass=linxpad" for line in lines
     )
 
 

@@ -28,8 +28,7 @@ def _fake_repo(tmp_path: Path, deb: str, spec: str) -> Path:
 
 def _check(repo: Path, version: str) -> subprocess.CompletedProcess:
     return _bash(
-        f'REPO_ROOT="{repo}"; source "{SCRIPTS}/check-version.sh"; '
-        f'check_version "{version}"'
+        f'REPO_ROOT="{repo}"; source "{SCRIPTS}/check-version.sh"; ' f'check_version "{version}"'
     )
 
 
@@ -54,16 +53,12 @@ def test_check_version_spec_mismatch(tmp_path):
 
 def test_check_version_real_repo_consistent():
     pyproject = (ROOT / "pyproject.toml").read_text()
-    version = next(
-        ln.split('"')[1] for ln in pyproject.splitlines() if ln.startswith("version")
-    )
+    version = next(ln.split('"')[1] for ln in pyproject.splitlines() if ln.startswith("version"))
     assert _check(ROOT, version).returncode == 0
 
 
 def _aggregate(codes: list[int]) -> subprocess.CompletedProcess:
-    steps = "true; " + "".join(
-        f'record_result "step{i}" {c}; ' for i, c in enumerate(codes)
-    )
+    steps = "true; " + "".join(f'record_result "step{i}" {c}; ' for i, c in enumerate(codes))
     return _bash(
         'ok(){ echo "ok $1"; }; warn(){ echo "warn $1"; }; fail(){ echo "fail $1"; }; '
         f'source "{SCRIPTS}/release-lib.sh"; {steps}finish_release'

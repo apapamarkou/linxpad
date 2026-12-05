@@ -64,7 +64,10 @@ def _build(tmp_path, keep, extra=""):
     with open(path, "w") as f:
         f.write(f"keep-previous-state={'yes' if keep else 'no'}\n{extra}")
     worker = _StubWorker()
-    return LauncherWindow(state, worker, UISettings(path)), worker
+    w = LauncherWindow(state, worker, UISettings(path))
+    # Keep real file-search threads off the real ~ so they finish before teardown.
+    w._search_view._files._root = str(tmp_path)
+    return w, worker
 
 
 @pytest.fixture
