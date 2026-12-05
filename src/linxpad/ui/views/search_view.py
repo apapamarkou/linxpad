@@ -15,8 +15,9 @@ import subprocess
 import urllib.parse
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QMessageBox, QScrollArea, QVBoxLayout, QWidget
 
+from ...services.launcher import ApplicationLauncher
 from ..components import FileRow, SearchRow, SectionHeader, WebResultRow, WebSearchRow
 from ..services import SearchService, WebSearchController
 from ..theme import ROW_NORMAL, ROW_SELECTED
@@ -146,8 +147,11 @@ class SearchView(QScrollArea):
 
     def _make_app_launcher(self, app: dict):
         def _launch():
-            _open(["gtk-launch", app["exec"]])
-            self._hide()
+            success, error = ApplicationLauncher.launch(app["exec"])
+            if success:
+                self._hide()
+            else:
+                QMessageBox.warning(self, "Launch Failed", error)
 
         return _launch
 

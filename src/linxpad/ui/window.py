@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import os
 import pathlib
-import subprocess
 
 from PyQt6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer
 from PyQt6.QtGui import QCursor, QIcon
@@ -35,6 +34,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMessageBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -42,6 +42,7 @@ from PyQt6.QtWidgets import (
 
 from ..core import LauncherState, ScannerWorker
 from ..services import UISettings
+from ..services.launcher import ApplicationLauncher
 from .components import InlineTitle
 from .graphics import DotsIndicator, GridView
 from .services import SearchService
@@ -55,16 +56,6 @@ from .theme import (
 )
 from .views.folder_view import FolderView
 from .views.search_view import SearchView
-
-# When running from an AppImage, LD_LIBRARY_PATH points to bundled libs.
-# gtk-launch is a host binary — strip it so there is no GLib version conflict.
-_HOST_ENV = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
-if "APPDIR" in os.environ:
-    _HOST_ENV["PATH"] = os.environ.get("PATH_ORIG") or os.environ.get("PATH", "")
-
-
-def _launch_cmd(cmd: list) -> list:
-    return cmd
 
 
 class _Nav:
@@ -467,26 +458,21 @@ class LauncherWindow(QMainWindow):
             self._search.clear()
             self.refresh_display()
         else:
-            try:
-                subprocess.Popen(
-                    _launch_cmd(["gtk-launch", self.state.apps[item_id].exec]), env=_HOST_ENV
-                )
-            except Exception:
-                pass
+            self._launch_app(item_id)
+
+    def _launch_app(self, item_id: str) -> None:
+        success, error = ApplicationLauncher.launch(self.state.apps[item_id].exec)
+        if success:
             self._hide_self()
+        else:
+            QMessageBox.warning(self, "Launch Failed", error)
 
     def _on_folder_item_clicked(self, item_id: str, item_type: str) -> None:
         if item_type == "folder":
             self._nav.enter_folder(item_id)
             self.refresh_display()
         else:
-            try:
-                subprocess.Popen(
-                    _launch_cmd(["gtk-launch", self.state.apps[item_id].exec]), env=_HOST_ENV
-                )
-            except Exception:
-                pass
-            self._hide_self()
+            self._launch_app(item_id)
 
     def _on_folder_reorder(self, dragged_id: str, target_id: str, placement: str) -> None:
         self.state.reorder(dragged_id, target_id, placement, True, self._nav.folder_id)

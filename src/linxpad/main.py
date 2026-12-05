@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 from .core import LauncherState, ScannerWorker
 from .services import ConfigService, DesktopScanner, DesktopWatcher, IconResolver, UISettings
 from .services.icons import detect_icon_theme
+from .services.launcher import ApplicationLauncher
 from .ui import LauncherWindow
 from .ui.components.icon_utils import set_icon_theme
 from .utils import SingleInstance
@@ -63,6 +64,11 @@ def main() -> None:
     instance = SingleInstance()
     if not instance.is_primary():
         sys.exit(0)
+
+    deps_ok, deps_error = ApplicationLauncher.check_dependencies()
+    if not deps_ok:
+        logging.getLogger(__name__).error(deps_error)
+        QMessageBox.warning(None, "Linxpad", f"Applications cannot be launched.\n\n{deps_error}")
 
     scanner = DesktopScanner(icons)
     config = ConfigService()
