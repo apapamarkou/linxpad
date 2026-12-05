@@ -34,7 +34,9 @@ def env(monkeypatch):
         monkeypatch.setattr(m, n, mk)
     mocks["SingleInstance"].return_value.is_primary.return_value = True
     mocks["ApplicationLauncher"].check_dependencies.return_value = (True, "")
-    mocks["ConfigService"].return_value.last_migration_error = None
+    mocks["ConfigService"].return_value.last_load_error = None
+    mocks["ConfigService"].return_value.corrupt_backup_path = None
+    mocks["ConfigService"].return_value._save_blocked = False
     mocks["UISettings"].return_value.cols = 7
     mocks["UISettings"].return_value.rows = 5
     mocks["LauncherState"].return_value.is_first_run.return_value = False
@@ -97,7 +99,7 @@ def test_missing_dependency_warns_but_continues(env):
 
 
 def test_migration_error_warns_but_continues(env):
-    env["ConfigService"].return_value.last_migration_error = "boom"
+    env["ConfigService"].return_value.last_load_error = "boom"
     with pytest.raises(SystemExit):
         m.main()
     env["QMessageBox"].warning.assert_called_once()
@@ -147,3 +149,23 @@ def test_rescan_without_changes_sends_nothing(env):
     env["LauncherState"].return_value.apply_scan_results.return_value = False
     m._rescan()
     env["SingleInstance"].return_value.send_message.assert_not_called()
+
+
+def test_startup_message_with_backup(env):
+    cfg = env["ConfigService"].return_value
+    cfg.corrupt_backup_path = "/tmp/apps.json.corrupt-1"
+    cfg.last_load_error = "applications:x: bad"
+    with pytest.raises(SystemExit):
+        m.main()
+    text = env["QMessageBox"].warning.call_args.args[2]
+    assert "/tmp/apps.json.corrupt-1" in text
+    assert "previous data was kept" in text
+
+
+def test_startup_message_without_backup(env):
+    env["ConfigService"].return_value.last_load_error = "applications:x: bad"
+    with pytest.raises(SystemExit):
+        m.main()
+    text = env["QMessageBox"].warning.call_args.args[2]
+    assert "applications:x: bad" in text
+    assert "kept" not in text

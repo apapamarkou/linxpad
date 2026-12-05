@@ -26,6 +26,7 @@ class _FakeConfig:
 
     def save(self, apps, folders):
         self._apps, self._folders = apps, folders
+        return True
 
     def is_empty(self):
         return not self._apps and not self._folders
@@ -569,3 +570,19 @@ def test_slide_pages_and_show_grid(win):
     win._nav.exit_folder()
     win._show_grid()
     win._slide_pages(win._folder_view, win._pages.widget(0), direction=-1)
+
+
+def test_save_warning_once_per_failure_streak(win):
+    """**Validates: Requirements 2.6**"""
+    with patch("linxpad.ui.window.QMessageBox.warning") as warn:
+        win.state.last_save_ok = False
+        win._check_save_result()
+        win._check_save_result()
+        assert warn.call_count == 1
+        assert win._save_warning_shown is True
+        win.state.last_save_ok = True
+        win._check_save_result()
+        assert win._save_warning_shown is False
+        win.state.last_save_ok = False
+        win._check_save_result()
+        assert warn.call_count == 2

@@ -47,3 +47,13 @@ def test_no_error_recorded_on_success(tmp_path):
     apps, _ = service.load()
     assert "a" in apps
     assert service.last_migration_error is None
+
+
+def test_migration_failure_without_backup_path_has_no_corrupt_backup(tmp_path, monkeypatch):
+    cfg = tmp_path / "apps.json"
+    _write_v1(cfg)
+    monkeypatch.setattr(migration, "_migrate_v1_to_v2", lambda s: 1 / 0)
+    service = ConfigService(str(cfg))
+    service.load()
+    assert service.corrupt_backup_path is None
+    assert service.save({}, {}) is True

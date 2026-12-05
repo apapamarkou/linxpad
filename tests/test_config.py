@@ -411,3 +411,44 @@ def test_unknown_top_level_key_preservation(tmp_path, unknown, n_apps):
     for key, value in unknown.items():
         assert key in saved, f"Unknown key {key!r} lost after load → save"
         assert saved[key] == value, f"Unknown key {key!r} value changed"
+
+
+def test_backup_copy_failure_blocks_save(tmp_path, monkeypatch):
+    """**Validates: Requirements 1.4**"""
+    from linxpad.services import config as config_mod
+
+    cfg = tmp_path / "apps.json"
+    cfg.write_text("not json")
+    monkeypatch.setattr(config_mod.shutil, "copy2", lambda *a, **k: (_ for _ in ()).throw(OSError("nope")))
+    svc = ConfigService(str(cfg))
+    assert svc.load() == ({}, {})
+    assert svc.corrupt_backup_path is None
+    assert svc.save({}, {}) is False
+    assert "nope" in svc.last_save_error
+    assert cfg.read_text() == "not json"
+
+
+def test_bad_entry_among_good_ones(tmp_path):
+    """**Validates: Requirements 2.1**"""
+    cfg = tmp_path / "apps.json"
+    good = Application(id="g", name="G", exec="g", sort_id=0).to_dict()
+    cfg.write_text(
+        json.dumps({"version": 2, "applications": {"g": good, "bad": "oops"}, "folders": {}})
+    )
+    svc = ConfigService(str(cfg))
+    apps, _ = svc.load()
+    assert list(apps) == ["g"]
+    assert svc.last_load_error.startswith("applications:bad: ")
+
+
+def test_save_return_values_and_error_state(tmp_path, monkeypatch):
+    """**Validates: Requirements 2.4, 2.5**"""
+    svc = ConfigService(str(tmp_path / "apps.json"))
+    assert svc.save({}, {}) is True
+    assert svc.last_save_error is None
+    monkeypatch.setattr("linxpad.services.config.os.replace", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    assert svc.save({}, {}) is False
+    assert "disk full" in svc.last_save_error
+    monkeypatch.undo()
+    assert svc.save({}, {}) is True
+    assert svc.last_save_error is None

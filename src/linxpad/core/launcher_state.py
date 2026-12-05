@@ -40,6 +40,7 @@ class LauncherState:
         # scan_counter is now stored on each Application object
         self.apps: dict[str, Application] = {}
         self.folders: dict[str, Folder] = {}
+        self.last_save_ok: bool = True
 
     @property
     def icons(self) -> IconResolver:
@@ -52,8 +53,9 @@ class LauncherState:
         self._repair_folder_ids()
         self._ensure_sort_ids()
 
-    def save(self) -> None:
-        self._config.save(self.apps, self.folders)
+    def save(self) -> bool:
+        self.last_save_ok = bool(self._config.save(self.apps, self.folders))
+        return self.last_save_ok
 
     def is_first_run(self) -> bool:
         return self._config.is_empty()

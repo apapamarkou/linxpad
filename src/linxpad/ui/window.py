@@ -86,6 +86,7 @@ class LauncherWindow(QMainWindow):
         self._nav = _Nav()
         self._selected = 0
         self._search_service = SearchService(state)
+        self._save_warning_shown = False
 
         self._setup_icon_theme()
         self._build_ui()
@@ -424,7 +425,20 @@ class LauncherWindow(QMainWindow):
 
     # ── display ───────────────────────────────────────────────────────────────
 
+    def _check_save_result(self) -> None:
+        """Warn once per failure streak; re-arm after a successful save."""
+        if self.state.last_save_ok:
+            self._save_warning_shown = False
+        elif not self._save_warning_shown:
+            self._save_warning_shown = True
+            QMessageBox.warning(
+                self,
+                "Save Failed",
+                "LinxPad could not save your layout. Recent changes may be lost.",
+            )
+
     def refresh_display(self) -> None:
+        self._check_save_result()
         self._update_header()
         if self._nav.in_folder and self._nav.folder_id:
             items = self.state.get_folder_items(self._nav.folder_id)
@@ -508,7 +522,9 @@ class LauncherWindow(QMainWindow):
         self.refresh_display()
 
     def _on_scan_done(self, results: list) -> None:
-        if self.state.apply_scan_results(results) and not self._search.text():
+        changed = self.state.apply_scan_results(results)
+        self._check_save_result()
+        if changed and not self._search.text():
             self.refresh_display()
 
     def _on_search(self, text: str) -> None:

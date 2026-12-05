@@ -87,14 +87,19 @@ def main() -> None:
     state = LauncherState(config, scanner, icons, page_size=settings.cols * settings.rows)
 
     state.load()
-    if config.last_migration_error:
-        QMessageBox.warning(
-            None,
-            "Linxpad",
-            "Migrating your saved settings failed. Your previous data was kept "
-            "where possible; defaults may be in use.\n\n"
-            f"Details: {config.last_migration_error}",
-        )
+    backup = config.corrupt_backup_path
+    load_error = config.last_load_error
+    save_blocked = config._save_blocked
+    if backup or load_error or save_blocked:
+        parts = ["Linxpad could not fully load your saved settings."]
+        if backup:
+            parts.append(f"A backup of the unreadable file was saved at: {backup}")
+            parts.append("Your previous data was kept in that backup.")
+        if load_error:
+            parts.append(f"Details: {load_error}")
+        if save_blocked:
+            parts.append("Saving is disabled to avoid overwriting your data.")
+        QMessageBox.warning(None, "Linxpad", "\n\n".join(parts))
     if state.is_first_run():
         state.apply_scan_results(scanner.scan())
 

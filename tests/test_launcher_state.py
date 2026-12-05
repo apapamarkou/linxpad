@@ -25,6 +25,7 @@ class _FakeConfig:
     def save(self, apps, folders):
         self._apps = apps
         self._folders = folders
+        return True
 
     def is_empty(self):
         return not self._apps and not self._folders

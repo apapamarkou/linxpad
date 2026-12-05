@@ -28,6 +28,10 @@ class MigrationError(Exception):
     pass
 
 
+class CorruptStateError(MigrationError):
+    """Raised when the state file cannot be read or is not a JSON object."""
+
+
 def migrate_state(config_file: str) -> dict | None:
     """Migrate state file from v1 to v2 if needed.
 
@@ -44,7 +48,12 @@ def migrate_state(config_file: str) -> dict | None:
             state = json.load(f)
     except Exception as e:
         logger.exception("Failed to read config file for migration")
-        raise MigrationError(f"Failed to read config file: {e}") from e
+        raise CorruptStateError(f"Failed to read config file: {e}") from e
+
+    if not isinstance(state, dict):
+        raise CorruptStateError(
+            f"Config file is not a JSON object (got {type(state).__name__})"
+        )
 
     current_version = state.get("version", 1)
 
