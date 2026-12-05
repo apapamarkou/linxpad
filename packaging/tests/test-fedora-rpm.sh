@@ -25,6 +25,8 @@ docker run --rm \
         test -f /usr/bin/linxpad && echo 'linxpad binary OK'
         test -f /usr/share/applications/linxpad.desktop && echo 'desktop file OK'
         test -f /usr/share/icons/hicolor/256x256/apps/linxpad.png && echo 'icon OK'
+        command -v gtk-launch || { echo 'gtk-launch missing'; exit 1; }
+        test -f /usr/share/icons/hicolor/256x256/apps/linxpad-glow.png || { echo 'glow icon missing'; exit 1; }
         echo 'All checks passed'
     "
 echo "✓ $RPM_NAME on Fedora $FEDORA_VER — OK"

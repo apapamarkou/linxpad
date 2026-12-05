@@ -7,10 +7,17 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VERSION="$(grep '^version' "$REPO_ROOT/pyproject.toml" | head -1 | sed 's/.*= *"\(.*\)"/\1/')"
 OUTPUT="$REPO_ROOT/packaging/output"
 
+source "$REPO_ROOT/packaging/scripts/verify-checksum.sh"
+
+# Pinned appimagetool release; sha256 recorded via TOFU on first download of this tag.
+APPIMAGETOOL_TAG="1.9.0"
+APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_TAG}/appimagetool-x86_64.AppImage"
+APPIMAGETOOL_SHA256="46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1"
+
 command -v docker >/dev/null 2>&1 || { echo "⚠ docker not found — skipping"; exit 2; }
 
 # Build the reusable builder image if not already present
-BUILDER_IMAGE="linxpad-builder:4"
+BUILDER_IMAGE="linxpad-builder:5"
 if ! docker image inspect "$BUILDER_IMAGE" >/dev/null 2>&1; then
     echo "→ Building reusable builder image (one-time, takes a few minutes)"
     DOCKERFILE="$(mktemp)"
@@ -27,13 +34,20 @@ RUN apt-get update -qq && apt-get install -y -qq \
     libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-randr0 \
     libxcb-xfixes0 libxcb-sync1 libxcb-xkb1 libxcb-glx0 \
     && python3 -m pip install --quiet --break-system-packages python-appimage \
-    && wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
-        -O /usr/local/bin/appimagetool \
-    && chmod +x /usr/local/bin/appimagetool \
     && rm -rf /var/lib/apt/lists/*
+COPY appimagetool /usr/local/bin/appimagetool
+RUN chmod +x /usr/local/bin/appimagetool
 DOCKEREOF
-    docker build -t "$BUILDER_IMAGE" - < "$DOCKERFILE"
-    rm -f "$DOCKERFILE"
+    # Download the pinned appimagetool on the host and verify before it enters the image
+    BUILD_CTX="$(mktemp -d)"
+    cp "$DOCKERFILE" "$BUILD_CTX/Dockerfile"
+    echo "→ Downloading appimagetool $APPIMAGETOOL_TAG"
+    curl -fsSL "$APPIMAGETOOL_URL" -o "$BUILD_CTX/appimagetool" \
+        || { echo "✗ appimagetool download failed" >&2; rm -rf "$BUILD_CTX" "$DOCKERFILE"; exit 1; }
+    verify_checksum "$BUILD_CTX/appimagetool" "$APPIMAGETOOL_SHA256" \
+        || { rm -rf "$BUILD_CTX" "$DOCKERFILE"; exit 1; }
+    docker build -t "$BUILDER_IMAGE" "$BUILD_CTX"
+    rm -rf "$BUILD_CTX" "$DOCKERFILE"
 fi
 
 mkdir -p "$OUTPUT"

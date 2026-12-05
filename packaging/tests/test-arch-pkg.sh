@@ -25,6 +25,7 @@ docker run --rm \
         test -f /usr/bin/linxpad && echo 'linxpad binary OK'
         test -f /usr/share/applications/linxpad.desktop && echo 'desktop file OK'
         test -f /usr/share/icons/hicolor/256x256/apps/linxpad.png && echo 'icon OK'
+        command -v gtk-launch || { echo 'gtk-launch missing'; exit 1; }
         echo 'All checks passed'
     "
 echo "✓ $PKG_NAME on Arch Linux — OK"

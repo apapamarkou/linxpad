@@ -21,19 +21,18 @@ cat > "$INNER" << 'INNEREOF'
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Install pip (needed before running the installer)
+# Install only pip (base images may lack it); the installer handles the rest
 if command -v dnf &>/dev/null; then
-    dnf install -y python3-pip python3-pyqt6 python3-watchdog 2>/dev/null | tail -3
+    dnf install -y python3-pip 2>&1 | tail -3
 elif command -v zypper &>/dev/null; then
-    zypper --no-refresh install -y python3-pip python3-qt6 python3-watchdog 2>/dev/null | tail -3
+    zypper --no-refresh install -y python3-pip 2>&1 | tail -3
 elif command -v apt-get &>/dev/null; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
-    apt-get install -y python3-pip python3-pyqt6 python3-watchdog 2>/dev/null | tail -3
+    apt-get install -y python3-pip 2>&1 | tail -3
 elif command -v pacman &>/dev/null; then
-    pacman -Syu --noconfirm python-pip python-pyqt6 python-watchdog 2>/dev/null | tail -3
+    pacman -Syu --noconfirm python-pip 2>&1 | tail -3
 fi
-
 # Extract tarball
 mkdir -p /tmp/linxpad-test
 tar -xzf /tmp/linxpad.tar.gz -C /tmp/linxpad-test --strip-components=1

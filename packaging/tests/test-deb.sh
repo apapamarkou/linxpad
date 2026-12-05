@@ -28,15 +28,14 @@ docker run --rm \
     bash -euo pipefail -c "
         export DEBIAN_FRONTEND=noninteractive
         apt-get update -qq
-        # Install the .deb; use --fix-broken to resolve any missing runtime deps
-        apt-get install -y -qq /tmp/$DEB_NAME 2>&1 | tail -5 || \
-        dpkg -i --force-depends /tmp/$DEB_NAME 2>&1 | tail -5
+        apt-get install -y -qq /tmp/$DEB_NAME 2>&1 | tail -5
         echo '→ Verifying installation'
         dpkg -l linxpad | grep '^ii'
         python3 -c 'import linxpad.core; print(\"linxpad core import OK\")'
         test -f /usr/bin/linxpad && echo 'linxpad binary OK'
         test -f /usr/share/applications/linxpad.desktop && echo 'desktop file OK'
         test -f /usr/share/icons/hicolor/256x256/apps/linxpad.png && echo 'icon OK'
+        command -v gtk-launch || { echo 'gtk-launch missing'; exit 1; }
         echo 'All checks passed'
     "
 echo "✓ $DEB_NAME on $LABEL — OK"
