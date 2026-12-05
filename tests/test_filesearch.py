@@ -108,3 +108,153 @@ def test_multiple_query_cancellations(q1, q2, q3):
     assert len(results) > 0, "Third query should have results"
     assert all(qid == third_id for qid, _ in results), "Only third query results allowed"
     assert first_id not in finished and second_id not in finished
+
+
+# --- Task 17.8: worker, cancellation, filtering, traversal (Requirements 13.8) ---
+import threading
+from unittest.mock import patch
+
+from linxpad.services import filesearch as fs
+from linxpad.services.filesearch import FilesearchWorker, search_home
+
+
+def _run_worker(root, query, max_results=50):
+    w = FilesearchWorker(query, 7, max_results, root)
+    found, done = [], []
+    w.result_found.connect(lambda qid, r: found.append((qid, r)))
+    w.search_finished.connect(lambda qid: done.append(qid))
+    return w, found, done
+
+
+def _tree(tmp):
+    os.makedirs(os.path.join(tmp, "sub", "deep"))
+    os.makedirs(os.path.join(tmp, ".hidden"))
+    for p in ("a_match.txt", "sub/b_match.txt", "sub/deep/c_match", ".hidden/d_match",
+              ".dot_match", "other.txt"):
+        open(os.path.join(tmp, p), "w").close()
+
+
+def test_worker_runs_on_background_thread_and_finishes():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        w, found, done = _run_worker(tmp, "match")
+        w.start()
+        assert w.wait(5000)
+        _app.processEvents()
+        assert done == [7]
+        assert len(found) == 3
+        assert all(qid == 7 for qid, _ in found)
+
+
+def test_worker_run_executes_off_main_thread():
+    seen = []
+    real_walk = os.walk
+
+    def walk(path):
+        seen.append(threading.get_ident())
+        return real_walk(path)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        w, _, _ = _run_worker(tmp, "x")
+        with patch.object(fs.os, "walk", walk):
+            w.start()
+            assert w.wait(5000)
+    assert seen and seen[0] != threading.get_ident()
+
+
+def test_cancel_before_run_emits_nothing():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        w, found, done = _run_worker(tmp, "match")
+        w.cancel()
+        w.run()
+        assert found == [] and done == []
+
+
+def test_interruption_request_cancels():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        w, found, done = _run_worker(tmp, "match")
+        with patch.object(w, "isInterruptionRequested", return_value=True):
+            w.run()
+        assert found == [] and done == []
+
+
+def test_cancel_mid_search_stops_and_suppresses_finished():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        w, found, done = _run_worker(tmp, "match")
+        w.result_found.connect(lambda *_: w.cancel(), type=__import__(
+            "PyQt6.QtCore", fromlist=["Qt"]).Qt.ConnectionType.DirectConnection)
+        w.run()
+        assert len(found) == 1
+        assert done == []
+
+
+def test_max_results_limits_and_finishes():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        w, found, done = _run_worker(tmp, "match", max_results=2)
+        w.run()
+        assert len(found) == 2 and done == [7]
+
+
+def test_filtering_case_insensitive_hidden_excluded_and_is_dir():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        os.makedirs(os.path.join(tmp, "MatchDir"))
+        w, found, _ = _run_worker(tmp, "MATCH")
+        w.run()
+        names = {r["name"]: r for _, r in found}
+        assert set(names) == {"a_match.txt", "b_match.txt", "c_match", "MatchDir"}
+        assert names["MatchDir"]["is_dir"] is True
+        assert names["a_match.txt"]["is_dir"] is False
+        assert names["b_match.txt"]["path"] == os.path.join(tmp, "sub", "b_match.txt")
+
+
+def test_no_matches_still_finishes():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        w, found, done = _run_worker(tmp, "zzzz")
+        w.run()
+        assert found == [] and done == [7]
+
+
+def test_default_root_is_home():
+    assert FilesearchWorker("q", 1)._root == os.path.expanduser("~")
+
+
+def test_search_home_traversal_filters_and_limits(monkeypatch):
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        monkeypatch.setattr(fs.os.path, "expanduser", lambda p: tmp)
+        names = sorted(r["name"] for r in search_home("MATCH"))
+        assert names == ["a_match.txt", "b_match.txt", "c_match"]
+        assert len(list(search_home("match", max_results=1))) == 1
+
+
+def test_controller_handlers_gate_on_active_id():
+    c = FilesearchController()
+    got, fin = [], []
+    c.on_result = lambda q, r: got.append(q)
+    c.on_finished = lambda q: fin.append(q)
+    c._active_id = 3
+    assert c.is_current_id(3) and not c.is_current_id(4)
+    c._handle_result(3, {})
+    c._handle_result(4, {})
+    c._handle_finished(3)
+    c._handle_finished(4)
+    assert got == [3] and fin == [3]
+    c.cancel()
+    assert not c.is_current_id(3)
+
+
+def test_controller_cancel_stops_worker():
+    with tempfile.TemporaryDirectory() as tmp:
+        _tree(tmp)
+        c = FilesearchController(root=tmp)
+        c.search("match")
+        worker = c._worker_thread
+        c.cancel()
+        assert c._worker_thread is None
+        assert not worker.isRunning()

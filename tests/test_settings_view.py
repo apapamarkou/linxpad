@@ -7,7 +7,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from linxpad.services.settings import UISettings
-from linxpad.ui.settings_view import SettingsView
+from linxpad.ui.settings_view import _SPACING_STEPS, SettingsView
 
 
 @settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
@@ -116,3 +116,124 @@ def test_settings_change_detection(control, data):
 
         assert view._dirty is True
         view.deleteLater()
+
+
+# ── unit tests: load, change detection, save-only-when-changed, signal ───────
+
+import pytest
+from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
+from PyQt6.QtGui import QKeyEvent, QMouseEvent
+
+
+@pytest.fixture
+def ui_settings(tmp_path):
+    path = tmp_path / "settings.conf"
+    path.write_text(
+        "cols=8\nrows=4\nspacing=30\ntransparency=80\n"
+        "keep-previous-state=no\nweb-search-enabled=yes\n"
+    )
+    return UISettings(str(path))
+
+
+@pytest.fixture
+def view(qtbot, ui_settings):
+    v = SettingsView(ui_settings)
+    qtbot.addWidget(v)
+    v.resize(900, 700)
+    v.show()
+    return v
+
+
+def test_load_populates_ui(view):
+    assert view._cols_slider.value() == 8
+    assert view._rows_slider.value() == 4
+    assert view._transp_slider.value() == 80
+    assert view._keep_cb.isChecked() is False
+    assert view._web_search_cb.isChecked() is True
+    assert view._spacing_val_label.text() == "30"
+    assert view._dirty is False
+    assert view.has_changes() is False
+
+
+def test_modification_detected_and_revert_clears(view):
+    view._cols_slider.setValue(9)
+    assert view._dirty is True
+    assert view.has_changes() is True
+    view._cols_slider.setValue(8)
+    assert view.has_changes() is False
+
+
+def test_spacing_label_updates(view):
+    view._spacing_slider.setValue(0)
+    assert view._spacing_val_label.text() == str(_SPACING_STEPS[0])
+    assert view.has_changes() is True
+
+
+def test_no_signal_when_unchanged(view):
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    view._apply_and_close()
+    assert emitted == []
+    assert not view.isVisible()
+
+
+def test_signal_emitted_with_values_when_changed(view):
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    view._cols_slider.setValue(10)
+    view._keep_cb.setChecked(True)
+    view._apply_and_close()
+    assert len(emitted) == 1
+    cols, rows, spacing, transp, keep, web = emitted[0]
+    assert (cols, rows, transp, keep, web) == (10, 4, 80, True, True)
+    assert spacing == 30
+
+
+def test_restart_relevant_change_reports_grid_values(view):
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    view._rows_slider.setValue(5)
+    view._apply_and_close()
+    assert emitted[0][1] == 5
+
+
+@pytest.mark.parametrize("key", [Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter])
+def test_close_keys_apply(view, key):
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    view._web_search_cb.setChecked(False)
+    view.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
+    assert len(emitted) == 1
+
+
+def test_other_key_does_not_close(view):
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    view._web_search_cb.setChecked(False)
+    view.keyPressEvent(
+        QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_A, Qt.KeyboardModifier.NoModifier)
+    )
+    assert emitted == []
+
+
+def _click(view, pos):
+    return QMouseEvent(
+        QEvent.Type.MouseButtonPress, QPointF(pos), Qt.MouseButton.LeftButton,
+        Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+    )
+
+
+def test_click_outside_panel_applies(view):
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    view._keep_cb.setChecked(True)
+    view.mousePressEvent(_click(view, QPoint(1, 1)))
+    assert len(emitted) == 1
+
+
+def test_click_inside_panel_does_not_apply(view):
+    emitted = []
+    view.closed.connect(lambda *a: emitted.append(a))
+    view._keep_cb.setChecked(True)
+    view.mousePressEvent(_click(view, view._panel.geometry().center()))
+    assert emitted == []
