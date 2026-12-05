@@ -12,6 +12,8 @@
 
 """Settings overlay panel for Full Screen Launcher."""
 
+import copy
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -160,7 +162,7 @@ class SettingsView(QWidget):
         self._update_spacing_label(sp_idx)
 
         # Transparency
-        transp = max(50, min(90, int(settings.opacity * 100)))
+        transp = max(50, min(100, round(settings.opacity * 100)))
         self._transp_slider, transp_row = self._make_slider("Transparency %", 50, 100, transp)
         layout.addLayout(transp_row)
 
@@ -183,14 +185,24 @@ class SettingsView(QWidget):
         web_help.setStyleSheet("color: #888; font-size: 12px; background: transparent;")
         layout.addWidget(web_help)
 
+        self._original_values = copy.deepcopy(
+            {
+                "cols": settings.cols,
+                "rows": settings.rows,
+                "spacing": settings.spacing,
+                "opacity": settings.opacity,
+                "keep_previous_state": settings.keep_previous_state,
+                "web_search_enabled": settings.web_search_enabled,
+            }
+        )
         self._dirty = False
         for sig in (
             self._cols_slider.valueChanged,
             self._rows_slider.valueChanged,
             self._spacing_slider.valueChanged,
             self._transp_slider.valueChanged,
-            self._keep_cb.stateChanged,
-            self._web_search_cb.stateChanged,
+            self._keep_cb.toggled,
+            self._web_search_cb.toggled,
         ):
             sig.connect(self._mark_dirty)
 
@@ -260,7 +272,31 @@ class SettingsView(QWidget):
 
     # ── close / apply ─────────────────────────────────────────────────────────
 
+    def has_changes(self) -> bool:
+        """True if current UI values differ from the snapshot taken on load."""
+        o = self._original_values
+        original = (
+            o["cols"],
+            o["rows"],
+            _SPACING_STEPS[self._spacing_to_idx(o["spacing"])],
+            max(50, min(100, round(o["opacity"] * 100))),
+            o["keep_previous_state"],
+            o["web_search_enabled"],
+        )
+        current = (
+            self._cols_slider.value(),
+            self._rows_slider.value(),
+            _SPACING_STEPS[self._spacing_slider.value()],
+            self._transp_slider.value(),
+            self._keep_cb.isChecked(),
+            self._web_search_cb.isChecked(),
+        )
+        return original != current
+
     def _apply_and_close(self) -> None:
+        if not self.has_changes():
+            self.hide()
+            return
         cols = self._cols_slider.value()
         rows = self._rows_slider.value()
         spacing = _SPACING_STEPS[self._spacing_slider.value()]

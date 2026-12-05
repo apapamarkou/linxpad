@@ -118,7 +118,7 @@ class UISettings:
             self._write_defaults()
             return
         try:
-            with open(self._path) as f:
+            with open(self._path, encoding="utf-8") as f:
                 for line in f:
                     line = line.strip()
                     if not line or line.startswith("#") or "=" not in line:
@@ -140,7 +140,7 @@ class UISettings:
         os.makedirs(os.path.dirname(self._path), exist_ok=True)
         tmp = self._path + ".tmp"
         try:
-            with open(tmp, "w") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 f.write(
                     "# Full Screen Launcher \u2014 UI settings\n"
                     "\n"
@@ -175,7 +175,7 @@ class UISettings:
     def _write_defaults(self) -> None:
         os.makedirs(os.path.dirname(self._path), exist_ok=True)
         try:
-            with open(self._path, "w") as f:
+            with open(self._path, "w", encoding="utf-8") as f:
                 f.write(
                     "# Full Screen Launcher — UI settings\n"
                     "\n"
