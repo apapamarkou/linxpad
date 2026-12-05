@@ -15,10 +15,10 @@ packaging/distro-versions.conf
 ```
 
 ```ini
-fedora-versions=43
+fedora-versions=43,44
 opensuse-versions=tumbleweed
 debian-versions=13
-ubuntu-versions=24.04
+ubuntu-versions=24.04,26.04
 ```
 
 Each comma-separated value produces a separate package. Add or remove versions here to change what gets built and tested.

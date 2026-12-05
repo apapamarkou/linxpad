@@ -73,7 +73,7 @@ make test-packages
 Or interactively to select specific distros:
 
 ```bash
-make test-packages-interactive
+make test-package
 ```
 
 All built packages must pass before publishing. See [packaging-and-testing.md](packaging-and-testing.md) for details on what each test verifies.
