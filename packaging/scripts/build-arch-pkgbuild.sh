@@ -26,7 +26,7 @@ pkgdesc="A macOS-style fullscreen application launcher for Linux (X11 + Wayland)
 arch=('any')
 url="https://github.com/apapamarkou/linxpad"
 license=('GPL-3.0-or-later')
-depends=('python>=3.11' 'python-pyqt6' 'python-watchdog')
+depends=('python>=3.11' 'python-pyqt6' 'python-watchdog' 'gtk3')
 makedepends=('python-pip' 'python-hatchling')
 source=("https://github.com/apapamarkou/linxpad/archive/refs/tags/v\${pkgver}.tar.gz")
 sha256sums=('$SHA256')

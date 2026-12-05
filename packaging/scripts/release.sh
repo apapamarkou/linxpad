@@ -16,10 +16,17 @@ ok()     { echo -e "${GREEN}✓ $1${NC}"; }
 warn()   { echo -e "${YELLOW}⚠ $1${NC}"; }
 fail()   { echo -e "${RED}✗ $1${NC}"; }
 
+# shellcheck source=check-version.sh
+source "$SCRIPTS/check-version.sh"
+# shellcheck source=release-lib.sh
+source "$SCRIPTS/release-lib.sh"
+
 # Read comma-separated versions from conf
 conf_versions() { grep "^$1=" "$CONF" | cut -d= -f2 | tr ',' ' '; }
 
 header "LinxPad Release — v$VERSION (CI)"
+
+check_version "$VERSION" || exit 1
 
 # ── Pre-flight checks ─────────────────────────────────────────────────────
 header "Pre-flight checks"
@@ -28,6 +35,7 @@ echo "→ Lint"
 ruff check src/ tests/ && black --check src/ tests/ && ok "Lint passed" || { fail "Lint failed"; exit 1; }
 
 echo "→ Tests"
+export QT_QPA_PLATFORM=offscreen
 pytest tests/ -q && ok "Tests passed" || { fail "Tests failed"; exit 1; }
 
 echo "→ Git status"
@@ -45,10 +53,7 @@ run() {
     header "Building: $label"
     local rc=0
     bash "$@" || rc=$?
-    if   [[ $rc -eq 0 ]]; then ok "$label done"
-    elif [[ $rc -eq 2 ]]; then warn "$label skipped — tool not available on this host"
-    else fail "$label failed"
-    fi
+    record_result "$label" "$rc"
 }
 
 run "Source tarball"  "$SCRIPTS/build-src-tarball.sh"
@@ -73,9 +78,12 @@ for ver in $(conf_versions "ubuntu-versions"); do
 done
 
 # ── Test packages ────────────────────────────────────────────────────────
-bash "$SCRIPTS/test-packages.sh"
+rc=0
+bash "$SCRIPTS/test-packages.sh" || rc=$?
+record_result "Package tests" "$rc"
 
 # ── Summary ───────────────────────────────────────────────────────────────
 header "Output"
 ls -lh "$OUTPUT"/ 2>/dev/null || warn "No output files found"
+finish_release || exit 1
 ok "Release v$VERSION complete"

@@ -12,6 +12,7 @@ BuildRequires:  python3-pip
 Requires:       python3 >= 3.11
 Requires:       python3-pyqt6 >= 6.4
 Requires:       python3-watchdog >= 3.0
+Requires:       gtk3
 
 %description
 LinxPad is a macOS-style fullscreen application launcher for Linux,
@@ -50,7 +51,7 @@ gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor &>/dev/null || :
 %{python3_sitelib}/linxpad/
 %{python3_sitelib}/linxpad-*.dist-info/
 %{_datadir}/icons/hicolor/256x256/apps/linxpad.png
-%ghost %{_datadir}/icons/hicolor/256x256/apps/linxpad-glow.png
+%{_datadir}/icons/hicolor/256x256/apps/linxpad-glow.png
 %{_datadir}/applications/linxpad.desktop
 
 %changelog
@@ -69,7 +70,7 @@ gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor &>/dev/null || :
 - IconResolver now evicts stale cache entries and re-resolves after reinstalling a package
 - Install script: added --global and non-interactive mode flags
 
-* Wed Jan 01 2025 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.3.0
+* Wed Aug 19 2026 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.3.0
 - New application icon and alternative glow icon
 - Removed linxpad-folder.png icon — folder icons now show a live preview collage of their contents
 - AppImage fixes for Debian and Ubuntu
@@ -78,5 +79,5 @@ gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor &>/dev/null || :
 - Removed Flatpak packaging support
 - Minor bug fixes
 
-* Wed Jan 01 2025 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.1.0
+* Sat Apr 25 2026 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.1.0
 - Bug fix package release
