@@ -10,7 +10,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest  # noqa: E402
 
-from linxpad.ui.components import FileRow, SearchRow, SectionHeader, WebResultRow, WebSearchRow  # noqa: E402
+from linxpad.ui.components import (
+    FileRow,
+    SearchRow,
+    SectionHeader,
+    WebResultRow,
+    WebSearchRow,
+)  # noqa: E402
 from linxpad.ui.theme import ROW_NORMAL, ROW_SELECTED  # noqa: E402
 from linxpad.ui.views import search_view as sv  # noqa: E402
 from linxpad.ui.views.search_view import SearchView  # noqa: E402

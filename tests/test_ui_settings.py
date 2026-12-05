@@ -21,7 +21,9 @@ def test_defaults_and_file_created(tmp_path):
     assert s.fullscreen and s.keep_previous_state and not s.web_search_enabled
 
 
-@pytest.mark.parametrize("val,exp", [(1, 1), (16, 16), (0, 1), (-5, 1), (17, 16), (99, 16), ("abc", 8)])
+@pytest.mark.parametrize(
+    "val,exp", [(1, 1), (16, 16), (0, 1), (-5, 1), (17, 16), (99, 16), ("abc", 8)]
+)
 def test_cols_range(tmp_path, val, exp):
     assert make(tmp_path, cols=val)[0].cols == exp
 
@@ -31,7 +33,9 @@ def test_rows_range(tmp_path, val, exp):
     assert make(tmp_path, rows=val)[0].rows == exp
 
 
-@pytest.mark.parametrize("val,exp", [(50, 0.5), (75, 0.75), (100, 1.0), (150, 1.0), (-10, 0.0), ("x", 0.95)])
+@pytest.mark.parametrize(
+    "val,exp", [(50, 0.5), (75, 0.75), (100, 1.0), (150, 1.0), (-10, 0.0), ("x", 0.95)]
+)
 def test_transparency_range(tmp_path, val, exp):
     assert make(tmp_path, transparency=val)[0].opacity == exp
 

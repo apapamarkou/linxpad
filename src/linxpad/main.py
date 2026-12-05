@@ -13,6 +13,7 @@
 # https://apapamarkou.github.io/linxpad/
 
 import logging
+import signal
 import sys
 
 if __name__ == "__main__" and __package__ is None:
@@ -112,6 +113,11 @@ def main() -> None:
 
     app.aboutToQuit.connect(watcher.stop)
     app.aboutToQuit.connect(instance.cleanup)
+
+    signal.signal(signal.SIGINT, lambda *_: app.quit())
+    sigint_timer = QTimer()
+    sigint_timer.start(200)
+    sigint_timer.timeout.connect(lambda: None)
 
     sys.exit(app.exec())
 

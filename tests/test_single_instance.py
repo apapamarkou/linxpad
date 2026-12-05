@@ -109,9 +109,7 @@ def test_send_message_timeout(sock_path, instances):
         assert instances().send_message(b"show") is False
 
 
-@pytest.mark.parametrize(
-    "msg,slot", [(b"show", "_emit_show"), (b"rescan", "_emit_rescan")]
-)
+@pytest.mark.parametrize("msg,slot", [(b"show", "_emit_show"), (b"rescan", "_emit_rescan")])
 def test_message_roundtrip(sock_path, instances, msg, slot):
     primary, other = instances(), instances()
     assert primary.is_primary()

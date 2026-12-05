@@ -1,6 +1,7 @@
 """Tests for linxpad.main initialization (Requirement 13.9)."""
+
 import sys
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -8,10 +9,21 @@ from linxpad import main as m
 from linxpad.utils.single_instance import SingleInstanceError
 
 NAMES = [
-    "SingleInstance", "detect_icon_theme", "QApplication", "set_icon_theme",
-    "IconResolver", "ApplicationLauncher", "QMessageBox", "DesktopScanner",
-    "ConfigService", "UISettings", "LauncherState", "ScannerWorker",
-    "LauncherWindow", "DesktopWatcher", "QTimer",
+    "SingleInstance",
+    "detect_icon_theme",
+    "QApplication",
+    "set_icon_theme",
+    "IconResolver",
+    "ApplicationLauncher",
+    "QMessageBox",
+    "DesktopScanner",
+    "ConfigService",
+    "UISettings",
+    "LauncherState",
+    "ScannerWorker",
+    "LauncherWindow",
+    "DesktopWatcher",
+    "QTimer",
 ]
 
 
@@ -34,10 +46,12 @@ def env(monkeypatch):
 def test_initialization_order(env):
     order = []
     env["SingleInstance"].return_value.is_primary.side_effect = (
-        lambda: order.append("instance") or True)
+        lambda: order.append("instance") or True
+    )
     env["detect_icon_theme"].side_effect = lambda: order.append("theme") or "t"
     env["QApplication"].side_effect = lambda *a: (
-        order.append("qapp") or env["QApplication"].return_value)
+        order.append("qapp") or env["QApplication"].return_value
+    )
     with pytest.raises(SystemExit) as e:
         m.main()
     assert e.value.code == 0
@@ -117,7 +131,8 @@ def test_watcher_callback_schedules_rescan(env):
     cb = env["DesktopWatcher"].call_args.kwargs["on_changed"]
     cb()
     env["QTimer"].singleShot.assert_called_once_with(
-        0, env["LauncherWindow"].return_value.trigger_rescan)
+        0, env["LauncherWindow"].return_value.trigger_rescan
+    )
 
 
 def test_rescan_flag_skips_gui(env, monkeypatch):

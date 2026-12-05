@@ -116,9 +116,10 @@ def test_trigger_rescan(tmp_path, qapp):
 
 
 def test_scan_done_refreshes_only_without_search(win):
-    with patch.object(win.state, "apply_scan_results", return_value=True), patch.object(
-        win, "refresh_display"
-    ) as r:
+    with (
+        patch.object(win.state, "apply_scan_results", return_value=True),
+        patch.object(win, "refresh_display") as r,
+    ):
         win._on_scan_done([])
         assert r.call_count == 1
         win._search.setText("x")
@@ -209,17 +210,19 @@ def test_tab_toggles_search_focus(win):
     with patch.object(win._search, "setFocus") as sf:
         win.keyPressEvent(_key(Qt.Key.Key_Tab))
         sf.assert_called_once()
-    with patch.object(win._search, "hasFocus", return_value=True), patch.object(
-        win, "setFocus"
-    ) as f:
+    with (
+        patch.object(win._search, "hasFocus", return_value=True),
+        patch.object(win, "setFocus") as f,
+    ):
         win.keyPressEvent(_key(Qt.Key.Key_Tab))
         f.assert_called_once()
 
 
 def test_page_keys(win):
-    with patch.object(win._grid_view, "prev_page") as p, patch.object(
-        win._grid_view, "next_page"
-    ) as n:
+    with (
+        patch.object(win._grid_view, "prev_page") as p,
+        patch.object(win._grid_view, "next_page") as n,
+    ):
         win.keyPressEvent(_key(Qt.Key.Key_PageUp))
         win.keyPressEvent(_key(Qt.Key.Key_PageDown))
         p.assert_called_once()
@@ -277,9 +280,11 @@ def test_unhandled_key_falls_through(win):
 
 def test_enter_launches_selected_app(win):
     win.show()
-    with patch("linxpad.ui.window.ApplicationLauncher.launch", return_value=(True, "")) as l:
+    with patch(
+        "linxpad.ui.window.ApplicationLauncher.launch", return_value=(True, "")
+    ) as mock_launch:
         win.keyPressEvent(_key(Qt.Key.Key_Return))
-        l.assert_called_once()
+        mock_launch.assert_called_once()
     assert not win.isVisible()
 
 
@@ -297,9 +302,10 @@ def test_enter_in_search(win):
 
 
 def test_launch_failure_shows_warning(win):
-    with patch(
-        "linxpad.ui.window.ApplicationLauncher.launch", return_value=(False, "boom")
-    ), patch("linxpad.ui.window.QMessageBox.warning") as w:
+    with (
+        patch("linxpad.ui.window.ApplicationLauncher.launch", return_value=(False, "boom")),
+        patch("linxpad.ui.window.QMessageBox.warning") as w,
+    ):
         win._launch_app("a3")
         w.assert_called_once()
 
@@ -501,8 +507,9 @@ def test_flip_zone_drag_enter_leave_move(win):
     l_leave(ev)
     assert win._flip_left.text() == "◀"
 
-    with patch.object(type(win._grid_view), "current_page", new=1), patch.object(
-        type(win._grid_view), "page_count", new=3
+    with (
+        patch.object(type(win._grid_view), "current_page", new=1),
+        patch.object(type(win._grid_view), "page_count", new=3),
     ):
         for enter in (l_enter, r_enter):
             ev = _drag_event()
@@ -535,8 +542,9 @@ def test_flip_zone_drop(win):
         ev = _drag_event("item:a3")
         l_drop(ev)
         ev.acceptProposedAction.assert_called_once()
-        with patch.object(type(win._grid_view), "current_page", new=0), patch.object(
-            type(win._grid_view), "page_count", new=3
+        with (
+            patch.object(type(win._grid_view), "current_page", new=0),
+            patch.object(type(win._grid_view), "page_count", new=3),
         ):
             ev = _drag_event("item:a3")
             r_drop(ev)

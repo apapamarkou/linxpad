@@ -1,4 +1,5 @@
 """Tests for FolderView and InlineTitle."""
+
 import pytest
 
 pytest.importorskip("PyQt6")
@@ -146,8 +147,7 @@ class TestFolderView:
         v._start_drag_for("app1")
 
     def test_pinch_close(self, qapp):
-        from PyQt6.QtGui import QNativeGestureEvent
-        from PyQt6.QtGui import QPointingDevice
+        from PyQt6.QtGui import QNativeGestureEvent, QPointingDevice
 
         v = _view()
         hits = []
@@ -178,8 +178,12 @@ class TestFolderView:
         v.background_clicked.connect(lambda: hits.append(1))
         pos = QPointF(390, 290)
         ev = QMouseEvent(
-            QEvent.Type.MouseButtonPress, pos, pos,
-            Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+            QEvent.Type.MouseButtonPress,
+            pos,
+            pos,
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
         )
         v.mousePressEvent(ev)
         assert hits == [1]

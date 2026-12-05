@@ -20,6 +20,13 @@ override_dh_auto_install:
 		cp -a debian/linxpad/usr/local/. debian/linxpad/usr/ && \
 		rm -rf debian/linxpad/usr/local; \
 	fi
+	# Debian only puts /usr/lib/python3/dist-packages on sys.path
+	for d in debian/linxpad/usr/lib/python3.*/dist-packages; do \
+		[ -d "$$d" ] || continue; \
+		mkdir -p debian/linxpad/usr/lib/python3/dist-packages && \
+		cp -a "$$d"/. debian/linxpad/usr/lib/python3/dist-packages/ && \
+		rm -rf "$$(dirname "$$d")"; \
+	done
 	install -Dm644 packaging/specs/linxpad.desktop \
 		debian/linxpad/usr/share/applications/linxpad.desktop
 	install -Dm644 src/linxpad/icons/linxpad.png \

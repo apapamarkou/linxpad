@@ -10,7 +10,11 @@
 # https://github.com/apapamarkou/linxpad
 # https://apapamarkou.github.io/linxpad/
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+_KNOWN_KEYS = frozenset(
+    {"id", "name", "exec", "icon", "icon_name", "folderId", "sortId", "scan_counter", "comment"}
+)
 
 
 @dataclass
@@ -24,9 +28,11 @@ class Application:
     sort_id: int = 0
     scan_counter: int = 0
     comment: str | None = None
+    extra: dict = field(default_factory=dict, repr=False, compare=False)
 
     def to_dict(self) -> dict:
         return {
+            **self.extra,
             "id": self.id,
             "name": self.name,
             "exec": self.exec,
@@ -50,4 +56,5 @@ class Application:
             sort_id=d.get("sortId", 0),
             scan_counter=d.get("scan_counter", 0),
             comment=d.get("comment"),
+            extra={k: v for k, v in d.items() if k not in _KNOWN_KEYS},
         )

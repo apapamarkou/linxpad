@@ -13,6 +13,7 @@ Reproducing a failure:
 or paste the printed ``@reproduce_failure(...)`` decorator onto the test.
 Override the profile with ``HYPOTHESIS_PROFILE=ci|dev``.
 """
+
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -41,11 +42,17 @@ def is_ci() -> bool:
 
 
 settings.register_profile(
-    "ci", max_examples=100, deadline=None, print_blob=True,
+    "ci",
+    max_examples=100,
+    deadline=None,
+    print_blob=True,
     suppress_health_check=[HealthCheck.too_slow],
 )
 settings.register_profile(
-    "dev", max_examples=50, deadline=1000, print_blob=True,
+    "dev",
+    max_examples=50,
+    deadline=1000,
+    print_blob=True,
 )
 _profile = os.environ.get("HYPOTHESIS_PROFILE") or ("ci" if is_ci() else "dev")
 settings.load_profile(_profile)
@@ -64,7 +71,11 @@ def pytest_configure(config):
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config):
     if terminalreporter.stats.get("failed"):
-        seed = _used_seed if _used_seed is not None else "random (see @seed/@reproduce_failure output above)"
+        seed = (
+            _used_seed
+            if _used_seed is not None
+            else "random (see @seed/@reproduce_failure output above)"
+        )
         terminalreporter.write_line(
             f"Hypothesis profile={_profile} seed={seed}; reproduce with --hypothesis-seed=<seed>"
         )

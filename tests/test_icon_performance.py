@@ -137,3 +137,39 @@ def test_stats_track_path_resolution_and_clear(resolver):
     assert resolver.cache_stats()["path_entries"] == 0
     assert resolver.cache_stats()["current_size_bytes"] == 0
     assert os.path.exists(resolver.resolve("icon1", 64))
+
+
+# ── Task 19.6: cold vs warm load time and hit ratio ──────────────────────────
+# Validates: Requirements 7.1, 7.8, 7.9
+
+WORKING_SET = 100
+
+
+def _load_all(resolver, paths):
+    for p in paths:
+        assert resolver.get_pixmap(p, 32) is not None
+
+
+def test_cold_and_warm_load_time(resolver, icon_tree, capsys):
+    paths = icon_tree[1][:WORKING_SET]
+    cold = _time(lambda: _load_all(resolver, paths))
+    warm = _time(lambda: _load_all(resolver, paths))
+    with capsys.disabled():
+        print(
+            f"\n[icon-perf] cold={cold * 1000:.2f}ms warm={warm * 1000:.2f}ms "
+            f"({WORKING_SET} icons)"
+        )
+    assert warm < 0.1, f"warm load {warm * 1000:.2f}ms >= 100ms"
+    assert warm < cold
+
+
+def test_cache_hit_ratio_above_95_percent(resolver, icon_tree, capsys):
+    paths = icon_tree[1][:WORKING_SET]
+    _load_all(resolver, paths)  # cold pass: all misses
+    for _ in range(30):  # typical repeated use
+        _load_all(resolver, paths)
+    stats = resolver.cache_stats()
+    with capsys.disabled():
+        print(f"\n[icon-perf] hit_rate={stats['hit_rate']:.2f}% {stats}")
+    assert stats["misses"] == WORKING_SET
+    assert stats["hit_rate"] > 95.0

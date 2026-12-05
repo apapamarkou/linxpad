@@ -6,7 +6,9 @@ Late-arriving results for cancelled queries must be discarded.
 
 import os
 import tempfile
+import threading
 import time
+from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -14,7 +16,8 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 from PyQt6.QtCore import QCoreApplication
 
-from linxpad.services.filesearch import FilesearchController
+from linxpad.services import filesearch as fs
+from linxpad.services.filesearch import FilesearchController, FilesearchWorker, search_home
 
 _app = QCoreApplication.instance()
 
@@ -111,11 +114,6 @@ def test_multiple_query_cancellations(q1, q2, q3):
 
 
 # --- Task 17.8: worker, cancellation, filtering, traversal (Requirements 13.8) ---
-import threading
-from unittest.mock import patch
-
-from linxpad.services import filesearch as fs
-from linxpad.services.filesearch import FilesearchWorker, search_home
 
 
 def _run_worker(root, query, max_results=50):
@@ -129,8 +127,14 @@ def _run_worker(root, query, max_results=50):
 def _tree(tmp):
     os.makedirs(os.path.join(tmp, "sub", "deep"))
     os.makedirs(os.path.join(tmp, ".hidden"))
-    for p in ("a_match.txt", "sub/b_match.txt", "sub/deep/c_match", ".hidden/d_match",
-              ".dot_match", "other.txt"):
+    for p in (
+        "a_match.txt",
+        "sub/b_match.txt",
+        "sub/deep/c_match",
+        ".hidden/d_match",
+        ".dot_match",
+        "other.txt",
+    ):
         open(os.path.join(tmp, p), "w").close()
 
 
@@ -184,8 +188,10 @@ def test_cancel_mid_search_stops_and_suppresses_finished():
     with tempfile.TemporaryDirectory() as tmp:
         _tree(tmp)
         w, found, done = _run_worker(tmp, "match")
-        w.result_found.connect(lambda *_: w.cancel(), type=__import__(
-            "PyQt6.QtCore", fromlist=["Qt"]).Qt.ConnectionType.DirectConnection)
+        w.result_found.connect(
+            lambda *_: w.cancel(),
+            type=__import__("PyQt6.QtCore", fromlist=["Qt"]).Qt.ConnectionType.DirectConnection,
+        )
         w.run()
         assert len(found) == 1
         assert done == []

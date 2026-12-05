@@ -3,8 +3,11 @@
 import os
 import tempfile
 
+import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
+from PyQt6.QtGui import QKeyEvent, QMouseEvent
 
 from linxpad.services.settings import UISettings
 from linxpad.ui.settings_view import _SPACING_STEPS, SettingsView
@@ -120,10 +123,6 @@ def test_settings_change_detection(control, data):
 
 # ── unit tests: load, change detection, save-only-when-changed, signal ───────
 
-import pytest
-from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QKeyEvent, QMouseEvent
-
 
 @pytest.fixture
 def ui_settings(tmp_path):
@@ -218,8 +217,11 @@ def test_other_key_does_not_close(view):
 
 def _click(view, pos):
     return QMouseEvent(
-        QEvent.Type.MouseButtonPress, QPointF(pos), Qt.MouseButton.LeftButton,
-        Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+        QEvent.Type.MouseButtonPress,
+        QPointF(pos),
+        Qt.MouseButton.LeftButton,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
     )
 
 

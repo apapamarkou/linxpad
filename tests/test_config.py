@@ -233,9 +233,6 @@ def test_settings_migration_preservation(tmp_path, apps, folders):
         ), f"folder sortId not preserved for {folder_id}"
 
 
-@pytest.mark.xfail(
-    reason="Requirement 14.3 not yet implemented: unknown keys dropped by Application.to_dict()"
-)
 @given(
     apps=st.lists(
         st.fixed_dictionaries(
@@ -257,8 +254,6 @@ def test_unknown_key_preservation(tmp_path, apps):
 
     Generate config with unknown keys.
     Verify load → save preserves unknown keys.
-    Currently xfail: ConfigService.save() calls Application.to_dict() which
-    only serializes known fields, dropping any extra keys.
     """
     config = ConfigService(str(tmp_path / "apps.json"))
 
