@@ -38,7 +38,7 @@ def test_hidden_true_desktop_file_excluded(hidden_id, hidden_name, visible_ids):
             with open(os.path.join(root, f"{other}.desktop"), "w", encoding="utf-8") as f:
                 f.write(_entry(f"Vis-{other}", other))
 
-        with patch("linxpad.services.desktop._DESKTOP_DIRS", [root]):
+        with patch("linxpad.services.desktop.application_dirs", return_value=[root]):
             results = DesktopScanner(IconResolver()).scan()
 
         assert all(r["exec"] != f"{hidden_id}.desktop" for r in results)

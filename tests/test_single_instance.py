@@ -199,3 +199,41 @@ def test_cleanup_removes_socket_and_stops(sock_path, instances):
 
 def test_cleanup_without_socket(sock_path, instances):
     instances().cleanup()
+
+
+# --- _ensure_socket_dir (Requirements 3.1, 3.2, 3.3) ---
+
+
+def _mode(path) -> int:
+    return os.stat(path).st_mode & 0o777
+
+
+def test_missing_socket_dir_created_0700_before_bind(tmp_path, monkeypatch, instances):
+    d = tmp_path / "run" / "linxpad"
+    monkeypatch.setattr(si, "_SOCKET_PATH", str(d / "t.sock"))
+    assert not d.exists()
+    inst = instances()
+    assert inst.is_primary() is True
+    assert d.is_dir()
+    assert _mode(d) == 0o700
+    assert os.path.exists(d / "t.sock")
+
+
+def test_uncreatable_socket_dir_raises_with_path(tmp_path, monkeypatch, instances):
+    blocker = tmp_path / "blocker"
+    blocker.write_text("not a directory")
+    d = blocker / "sub"
+    monkeypatch.setattr(si, "_SOCKET_PATH", str(d / "t.sock"))
+    inst = instances()
+    with pytest.raises(SingleInstanceError, match=str(d)):
+        inst.is_primary()
+    assert inst._server is None
+
+
+def test_existing_socket_dir_mode_unchanged(tmp_path, monkeypatch):
+    d = tmp_path / "existing"
+    d.mkdir()
+    os.chmod(d, 0o755)
+    monkeypatch.setattr(si, "_SOCKET_PATH", str(d / "t.sock"))
+    si._ensure_socket_dir()
+    assert _mode(d) == 0o755

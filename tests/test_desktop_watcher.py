@@ -5,7 +5,8 @@ from __future__ import annotations
 import time
 from unittest.mock import MagicMock, patch
 
-from linxpad.services.desktop_watcher import _WATCH_DIRS, DesktopWatcher, _Handler
+from linxpad.services.desktop import application_dirs
+from linxpad.services.desktop_watcher import DesktopWatcher, _Handler
 
 # ── _Handler debounce tests ───────────────────────────────────────────────────
 
@@ -101,7 +102,9 @@ class TestDesktopWatcher:
             mock_obs = MockObserver.return_value
             with patch("linxpad.services.desktop_watcher.os.path.isdir", return_value=True):
                 watcher.start()
-            assert mock_obs.schedule.call_count == len(_WATCH_DIRS)
+            assert mock_obs.schedule.call_count == len(application_dirs())
+            for call in mock_obs.schedule.call_args_list:
+                assert call.kwargs.get("recursive") is True
             mock_obs.start.assert_called_once()
 
     def test_start_skips_missing_dirs(self):
@@ -130,3 +133,57 @@ class TestDesktopWatcher:
         cb = MagicMock()
         watcher = DesktopWatcher(on_changed=cb)
         watcher.stop()  # should not raise
+
+
+# ── Integration: real Observer, recursive watching ───────────────────────────
+
+
+def _wait_for(predicate, timeout=15.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+class TestDesktopWatcherIntegration:
+    def test_recursive_events_debounced_once_per_burst(self, tmp_path):
+        debounce = 0.5
+        sub = tmp_path / "sub" / "nested"
+        sub.mkdir(parents=True)
+        calls: list[float] = []
+        watcher = DesktopWatcher(on_changed=lambda: calls.append(time.monotonic()))
+
+        with (
+            patch("linxpad.services.desktop_watcher.application_dirs", return_value=[str(tmp_path)]),
+            patch("linxpad.services.desktop_watcher._DEBOUNCE_SECONDS", debounce),
+        ):
+            watcher.start()
+            try:
+                time.sleep(0.5)  # let the observer settle
+                target = sub / "app.desktop"
+                moved = sub / "renamed.desktop"
+
+                def burst(action, expected):
+                    action()
+                    assert _wait_for(lambda: len(calls) >= expected), f"no callback for burst {expected}"
+                    time.sleep(debounce * 3)  # a second callback would arrive here
+                    assert len(calls) == expected
+
+                # Each action in the subdirectory is detected and debounced separately.
+                burst(lambda: target.write_text("[Desktop Entry]\nName=A\n"), 1)
+                burst(lambda: target.write_text("[Desktop Entry]\nName=B\n"), 2)
+                burst(lambda: target.rename(moved), 3)
+                burst(moved.unlink, 4)
+
+                # A rapid sequence of all four collapses into one callback.
+                def rapid():
+                    target.write_text("[Desktop Entry]\nName=C\n")
+                    target.write_text("[Desktop Entry]\nName=D\n")
+                    target.rename(moved)
+                    moved.unlink()
+
+                burst(rapid, 5)
+            finally:
+                watcher.stop()

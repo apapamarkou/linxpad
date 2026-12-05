@@ -38,6 +38,17 @@ class SingleInstanceError(RuntimeError):
     """Raised when the single-instance socket cannot be bound (fail secure)."""
 
 
+def _ensure_socket_dir() -> None:
+    """Create the socket's parent directory (mode 0o700) if missing."""
+    d = os.path.dirname(_SOCKET_PATH)
+    if os.path.isdir(d):
+        return
+    try:
+        os.makedirs(d, mode=0o700, exist_ok=True)
+    except OSError as exc:
+        raise SingleInstanceError(f"Cannot create {d}: {exc}") from exc
+
+
 class SingleInstance(QObject):
     show_requested = pyqtSignal()  # emitted when another instance asks to show
     rescan_requested = pyqtSignal()  # emitted when another instance asks to rescan
@@ -50,6 +61,7 @@ class SingleInstance(QObject):
 
     def is_primary(self) -> bool:
         """Try to become the primary instance. Returns True if we are primary."""
+        _ensure_socket_dir()
         # Clean up stale socket
         if os.path.exists(_SOCKET_PATH):
             try:

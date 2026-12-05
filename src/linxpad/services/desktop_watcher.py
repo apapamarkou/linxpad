@@ -12,7 +12,7 @@
 
 """DesktopWatcher — watches .desktop file directories and calls a callback on changes.
 
-Watches:
+Watches recursively (subdirectories included):
 - /usr/share/applications/
 - ~/.local/share/applications/
 
@@ -30,15 +30,9 @@ from collections.abc import Callable
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
-logger = logging.getLogger(__name__)
+from .desktop import application_dirs
 
-_WATCH_DIRS = [
-    "/usr/share/applications",
-    "/usr/local/share/applications",
-    os.path.expanduser("~/.local/share/applications"),
-    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
-    "/var/lib/flatpak/exports/share/applications",
-]
+logger = logging.getLogger(__name__)
 
 _DEBOUNCE_SECONDS = 3.0
 
@@ -95,10 +89,10 @@ class DesktopWatcher:
     def start(self) -> None:
         self._observer = Observer()
         handler = _Handler(self._on_changed)
-        for path in _WATCH_DIRS:
+        for path in application_dirs():
             if os.path.isdir(path):
                 try:
-                    self._observer.schedule(handler, path, recursive=False)
+                    self._observer.schedule(handler, path, recursive=True)
                     logger.debug("Watching %s", path)
                 except OSError as exc:
                     logger.warning("Cannot watch %s: %s", path, exc)

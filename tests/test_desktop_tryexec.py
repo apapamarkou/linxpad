@@ -40,7 +40,7 @@ def test_tryexec_missing_binary_excluded(broken_id, broken_name, missing_bin, vi
             with open(os.path.join(root, f"{other}.desktop"), "w", encoding="utf-8") as f:
                 f.write(_entry(f"Vis-{other}", other))
 
-        with patch("linxpad.services.desktop._DESKTOP_DIRS", [root]):
+        with patch("linxpad.services.desktop.application_dirs", return_value=[root]):
             results = DesktopScanner(IconResolver()).scan()
 
         assert all(r["exec"] != f"{broken_id}.desktop" for r in results)

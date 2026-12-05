@@ -9,8 +9,8 @@ from linxpad.services.icons import IconResolver
 @pytest.fixture
 def scanner(tmp_path, monkeypatch):
     monkeypatch.setattr(
-        "linxpad.services.desktop._DESKTOP_DIRS",
-        [str(tmp_path)],
+        "linxpad.services.desktop.application_dirs",
+        lambda: [str(tmp_path)],
     )
     return DesktopScanner(IconResolver())
 
@@ -82,8 +82,8 @@ def test_deduplicates_across_dirs(tmp_path, monkeypatch):
         """,
         )
     monkeypatch.setattr(
-        "linxpad.services.desktop._DESKTOP_DIRS",
-        [str(dir1), str(dir2)],
+        "linxpad.services.desktop.application_dirs",
+        lambda: [str(dir1), str(dir2)],
     )
     results = DesktopScanner(IconResolver()).scan()
     assert len(results) == 1

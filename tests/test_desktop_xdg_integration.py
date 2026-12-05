@@ -14,7 +14,7 @@ def _write(root, fid, name, extra=""):
 
 
 def _scan(dirs):
-    with patch("linxpad.services.desktop._DESKTOP_DIRS", dirs):
+    with patch("linxpad.services.desktop.application_dirs", return_value=dirs):
         return {r["id"] for r in DesktopScanner(IconResolver()).scan()}
 
 
