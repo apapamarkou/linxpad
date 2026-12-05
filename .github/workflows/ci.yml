@@ -41,3 +41,14 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: pytest
+
+  packaging-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lint tools
+        run: sudo apt-get install -y -qq shellcheck desktop-file-utils
+      - name: shellcheck
+        run: shellcheck -S error install uninstall packaging/scripts/*.sh packaging/tests/*.sh
+      - name: desktop-file-validate
+        run: desktop-file-validate packaging/specs/linxpad.desktop
