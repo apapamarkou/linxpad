@@ -12,6 +12,7 @@
 
 import logging
 import re
+import threading
 from urllib.parse import quote_plus, urlparse
 from urllib.request import Request, urlopen
 
@@ -76,20 +77,43 @@ def _extract_ddg_results(html: str, max_results: int = 15) -> list[dict]:
 
 class WebSearchWorker(QThread):
     results_ready = pyqtSignal(list)  # list of {title, url, base, description}
+    finished = pyqtSignal()  # emitted when thread completes (success or cancellation)
 
     def __init__(self, query: str, parent=None):
         super().__init__(parent)
         self._query = query
+        self._cancelled = threading.Event()
+
+    def cancel(self) -> None:
+        self._cancelled.set()
+
+    def _is_cancelled(self) -> bool:
+        return self._cancelled.is_set() or self.isInterruptionRequested()
 
     def run(self) -> None:
+        if self._is_cancelled():
+            self.finished.emit()
+            return
         try:
             url = f"https://html.duckduckgo.com/html/?q={quote_plus(self._query)}"
             req = Request(url, headers=_HEADERS)
             with urlopen(req, timeout=8) as resp:
-                html = resp.read().decode("utf-8", errors="ignore")
+                chunks = []
+                while chunk := resp.read(8192):
+                    if self._is_cancelled():
+                        self.finished.emit()
+                        return
+                    chunks.append(chunk)
+                html = b"".join(chunks).decode("utf-8", errors="ignore")
 
+            if self._is_cancelled():
+                self.finished.emit()
+                return
             results = _extract_ddg_results(html)
             self.results_ready.emit(results)
         except Exception:
             logger.debug("Web search failed", exc_info=True)
-            self.results_ready.emit([])
+            if not self._is_cancelled():
+                self.results_ready.emit([])
+        finally:
+            self.finished.emit()

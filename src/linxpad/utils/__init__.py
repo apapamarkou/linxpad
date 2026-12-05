@@ -10,6 +10,7 @@
 # https://github.com/apapamarkou/linxpad
 # https://apapamarkou.github.io/linxpad/
 
+from .migration import MigrationError, migrate_state
 from .single_instance import SingleInstance
 
-__all__ = ["SingleInstance"]
+__all__ = ["SingleInstance", "migrate_state", "MigrationError"]

@@ -65,6 +65,119 @@ def test_apply_scan_removes_missing_apps():
     assert "x1" not in state.apps
 
 
+# ── Property 2: App Removal at Threshold (Task 1.4) ────────────────────────
+GRACE_PERIOD = 3
+
+
+@settings(max_examples=50)
+@given(
+    initial_counters=st.lists(
+        st.integers(min_value=0, max_value=2),  # 0, 1, or 2 - not yet at threshold
+        min_size=1,
+        max_size=10,
+    )
+)
+def test_pbt_app_removal_at_threshold(initial_counters):
+    """**Property 2: App Removal at Threshold**
+    **Validates: Requirements 1.4, 1.5**
+
+    Generate apps with scan_counter values 0-2 (not yet at removal threshold).
+    After one empty scan, verify:
+    - Apps with counter 0,1 stay (become 1,2 - still < 3)
+    - Apps with counter 2 are removed (become 3 - >= 3)
+    """
+    apps = {}
+    for idx, counter in enumerate(initial_counters):
+        app_id = f"app_{idx}"
+        apps[app_id] = Application(
+            id=app_id,
+            name=f"App{idx}",
+            exec=f"app{idx}.desktop",
+            sort_id=idx,
+            scan_counter=counter,
+        )
+
+    state = make_state(apps=apps)
+    initial_count = len(state.apps)
+
+    # Apply empty scan (all apps missing) - this increments counters
+    state.apply_scan_results([])
+
+    # After one increment:
+    # - counter 0 -> 1 (stay, 1 < 3)
+    # - counter 1 -> 2 (stay, 2 < 3)
+    # - counter 2 -> 3 (remove, 3 >= 3)
+    expected_removed = sum(1 for c in initial_counters if c == 2)
+    expected_remaining = initial_count - expected_removed
+
+    assert len(state.apps) == expected_remaining, (
+        f"Expected {expected_remaining} apps after removal, got {len(state.apps)}. "
+        f"Initial count: {initial_count}, counters: {initial_counters}"
+    )
+
+    # Verify the correct apps were removed
+    for idx, counter in enumerate(initial_counters):
+        app_id = f"app_{idx}"
+        should_exist = counter < 2  # counter 0,1 stay; counter 2 gets removed
+        assert (
+            app_id in state.apps
+        ) == should_exist, f"App {app_id} with counter {counter}: expected {'present' if should_exist else 'removed'}"
+
+
+@settings(max_examples=30)
+@given(
+    initial_counters=st.lists(
+        st.integers(min_value=0, max_value=2),
+        min_size=1,
+        max_size=5,
+    )
+)
+def test_pbt_app_removal_in_folders(initial_counters):
+    """**Property 2b: App Removal in Folders**
+    **Validates: Requirements 1.4, 1.5**
+
+    Generate apps in a folder with various scan_counter values. Verify apps
+    with counter >= 2 are removed from both state and folder app_ids.
+    """
+    # Create folder and apps inside it
+    folder_id = "test-folder"
+    folder_apps = {}
+    folder_app_ids = []
+
+    for idx, counter in enumerate(initial_counters):
+        app_id = f"folder_app_{idx}"
+        folder_app_ids.append(app_id)
+        folder_apps[app_id] = Application(
+            id=app_id,
+            name=f"FolderApp{idx}",
+            exec=f"folderapp{idx}.desktop",
+            sort_id=100 + idx,  # Put on different page
+            folder_id=folder_id,
+            scan_counter=counter,
+        )
+
+    folder = Folder(id=folder_id, name="TestFolder", app_ids=folder_app_ids, sort_id=50)
+    state = make_state(apps=folder_apps, folders={folder_id: folder})
+
+    # Apply empty scan - counters increment
+    state.apply_scan_results([])
+
+    # counter 0->1 (stay), 1->2 (stay), 2->3 (remove)
+    expected_removed = sum(1 for c in initial_counters if c == 2)
+    expected_remaining = len(initial_counters) - expected_removed
+
+    assert (
+        len(state.apps) == expected_remaining
+    ), f"Expected {expected_remaining} apps in state, got {len(state.apps)}"
+
+    # Verify folder references are cleaned up
+    if folder_id in state.folders:
+        remaining_in_folder = len(state.folders[folder_id].app_ids)
+        assert (
+            remaining_in_folder == expected_remaining
+        ), f"Folder should have {expected_remaining} app_ids, has {remaining_in_folder}"
+
+
 def test_create_folder_compacts_page_locally():
     """app2 leaves page 0; items after it on page 0 shift left. Page 1 untouched."""
     # Page 0: a0(0), a1(1), a2(2), a3(3)

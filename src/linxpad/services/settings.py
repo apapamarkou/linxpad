@@ -25,6 +25,8 @@ Example:
     launch-as=full-screen
     # Keep search/folder state when re-opening: yes or no
     keep-previous-state=yes
+    # Automatic web search (privacy-first, default no): yes or no
+    web-search-enabled=no
 """
 
 import logging
@@ -42,11 +44,13 @@ _DEFAULTS = {
     "transparency": "95",
     "launch-as": "full-screen",
     "keep-previous-state": "yes",
+    "web-search-enabled": "no",
 }
 
 _VALID = {
     "launch-as": {"window", "full-screen"},
     "keep-previous-state": {"yes", "no"},
+    "web-search-enabled": {"yes", "no"},
 }
 
 
@@ -98,6 +102,10 @@ class UISettings:
     @property
     def keep_previous_state(self) -> bool:
         return self._values["keep-previous-state"] == "yes"
+
+    @property
+    def web_search_enabled(self) -> bool:
+        return self._values["web-search-enabled"] == "yes"
 
     @property
     def fullscreen(self) -> bool:
@@ -154,6 +162,9 @@ class UISettings:
                     "\n"
                     "# Keep search/folder state when re-opening: yes or no\n"
                     f"keep-previous-state={self._values['keep-previous-state']}\n"
+                    "\n"
+                    "# Automatically search the web when no local results match: yes or no\n"
+                    f"web-search-enabled={self._values['web-search-enabled']}\n"
                 )
                 f.flush()
                 os.fsync(f.fileno())
@@ -186,6 +197,9 @@ class UISettings:
                     "\n"
                     "# Keep search/folder state when re-opening: yes or no\n"
                     "keep-previous-state=yes\n"
+                    "\n"
+                    "# Automatically search the web when no local results match: yes or no\n"
+                    "web-search-enabled=no\n"
                 )
         except Exception:
             logger.exception("Failed to write default settings to %s", self._path)

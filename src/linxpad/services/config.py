@@ -15,6 +15,7 @@ import logging
 import os
 
 from ..models import Application, Folder
+from ..utils.migration import STATE_VERSION, migrate_state
 
 logger = logging.getLogger(__name__)
 
@@ -26,13 +27,33 @@ class ConfigService:
     def __init__(self, config_file: str = CONFIG_FILE):
         self.config_file = config_file
         os.makedirs(os.path.dirname(self.config_file), exist_ok=True)
+        self._last_migration_error: str | None = None
+        self._extra: dict = {}
+
+    @property
+    def last_migration_error(self) -> str | None:
+        """Returns the last migration error message if any."""
+        return self._last_migration_error
 
     def load(self) -> tuple[dict[str, Application], dict[str, Folder]]:
         if not os.path.exists(self.config_file):
             return {}, {}
+
+        self._last_migration_error = None
         try:
-            with open(self.config_file) as f:
-                raw = json.load(f)
+            raw = migrate_state(self.config_file)
+        except Exception as e:
+            self._last_migration_error = str(e)
+            logger.error(f"Migration failed: {e}")
+            return {}, {}
+
+        if raw is None:
+            return {}, {}
+
+        self._extra = {
+            k: v for k, v in raw.items() if k not in ("version", "applications", "folders")
+        }
+        try:
             apps = {k: Application.from_dict(v) for k, v in raw.get("applications", {}).items()}
             folders = {k: Folder.from_dict(v) for k, v in raw.get("folders", {}).items()}
             return apps, folders
@@ -44,10 +65,12 @@ class ConfigService:
         tmp = self.config_file + ".tmp"
         try:
             data = {
+                **self._extra,
+                "version": STATE_VERSION,
                 "applications": {k: v.to_dict() for k, v in apps.items()},
                 "folders": {k: v.to_dict() for k, v in folders.items()},
             }
-            with open(tmp, "w") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2)
                 f.flush()
                 os.fsync(f.fileno())

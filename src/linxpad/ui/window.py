@@ -114,6 +114,7 @@ class LauncherWindow(QMainWindow):
 
     @staticmethod
     def _setup_icon_theme() -> None:
+        """Extend search paths for the already-applied theme; never sets the theme name."""
         paths = list(QIcon.themeSearchPaths())
         for p in [
             "/usr/share/icons",
@@ -122,16 +123,13 @@ class LauncherWindow(QMainWindow):
         ]:
             if p not in paths and pathlib.Path(p).exists():
                 paths.append(p)
-        root = pathlib.Path("/usr/share/icons")
-        if root.exists():
-            for sub in root.iterdir():
-                if sub.is_dir() and str(sub) not in paths:
-                    paths.append(str(sub))
+        theme = QIcon.themeName()
+        if theme:
+            theme_dir = pathlib.Path("/usr/share/icons") / theme
+            if theme_dir.is_dir() and str(theme_dir) not in paths:
+                paths.append(str(theme_dir))
         QIcon.setThemeSearchPaths(paths)
-        try:
-            QIcon.setThemeName("breeze-dark")
-        except Exception:
-            pass
+        QIcon.setFallbackThemeName("hicolor")
 
     # ── UI construction ───────────────────────────────────────────────────────
 
@@ -204,6 +202,7 @@ class LauncherWindow(QMainWindow):
             search_service=self._search_service,
             icon_resolver=self.state.icons,
             hide_fn=self._hide_self,
+            web_search_enabled=lambda: self._settings.web_search_enabled,
         )
 
         self._pages = QStackedWidget()
@@ -564,7 +563,13 @@ class LauncherWindow(QMainWindow):
         anim.start()
 
     def _on_settings_closed(
-        self, cols: int, rows: int, spacing: int, transp: int, keep: bool
+        self,
+        cols: int,
+        rows: int,
+        spacing: int,
+        transp: int,
+        keep: bool,
+        web_search: bool = False,
     ) -> None:
         import os
         import sys
@@ -575,6 +580,7 @@ class LauncherWindow(QMainWindow):
         s._values["spacing"] = str(spacing)
         s._values["transparency"] = str(transp)
         s._values["keep-previous-state"] = "yes" if keep else "no"
+        s._values["web-search-enabled"] = "yes" if web_search else "no"
         s.save()
         os.execv(sys.executable, [sys.executable] + sys.argv)
 

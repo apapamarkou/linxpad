@@ -106,10 +106,10 @@ class SettingsView(QWidget):
     """Full-screen overlay with a centred settings panel.
 
     Signals:
-        closed(cols, rows, spacing, transparency, keep_previous_state)
+        closed(cols, rows, spacing, transparency, keep_previous_state, web_search_enabled)
     """
 
-    closed = pyqtSignal(int, int, int, int, bool)
+    closed = pyqtSignal(int, int, int, int, bool, bool)
 
     def __init__(self, settings, parent=None):
         super().__init__(parent)
@@ -169,6 +169,31 @@ class SettingsView(QWidget):
         self._keep_cb.setChecked(settings.keep_previous_state)
         layout.addWidget(self._keep_cb)
 
+        # Search section
+        search_label = QLabel("Search")
+        search_label.setObjectName("section")
+        layout.addWidget(search_label)
+
+        self._web_search_cb = QCheckBox("Enable web search")
+        self._web_search_cb.setChecked(settings.web_search_enabled)
+        layout.addWidget(self._web_search_cb)
+
+        web_help = QLabel("Automatically search the web when no local results match")
+        web_help.setWordWrap(True)
+        web_help.setStyleSheet("color: #888; font-size: 12px; background: transparent;")
+        layout.addWidget(web_help)
+
+        self._dirty = False
+        for sig in (
+            self._cols_slider.valueChanged,
+            self._rows_slider.valueChanged,
+            self._spacing_slider.valueChanged,
+            self._transp_slider.valueChanged,
+            self._keep_cb.stateChanged,
+            self._web_search_cb.stateChanged,
+        ):
+            sig.connect(self._mark_dirty)
+
         # About
         about_label = QLabel("About")
         about_label.setObjectName("section")
@@ -223,6 +248,9 @@ class SettingsView(QWidget):
         row.addWidget(val_lbl)
         return slider, row
 
+    def _mark_dirty(self, *_args) -> None:
+        self._dirty = True
+
     def _spacing_to_idx(self, spacing: int) -> int:
         closest = min(range(len(_SPACING_STEPS)), key=lambda i: abs(_SPACING_STEPS[i] - spacing))
         return closest
@@ -238,7 +266,8 @@ class SettingsView(QWidget):
         spacing = _SPACING_STEPS[self._spacing_slider.value()]
         transp = self._transp_slider.value()
         keep = self._keep_cb.isChecked()
-        self.closed.emit(cols, rows, spacing, transp, keep)
+        web = self._web_search_cb.isChecked()
+        self.closed.emit(cols, rows, spacing, transp, keep, web)
         self.hide()
 
     def keyPressEvent(self, event) -> None:

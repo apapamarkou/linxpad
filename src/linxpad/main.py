@@ -22,7 +22,7 @@ if __name__ == "__main__" and __package__ is None:
     __package__ = "linxpad"
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from .core import LauncherState, ScannerWorker
 from .services import ConfigService, DesktopScanner, DesktopWatcher, IconResolver, UISettings
@@ -70,6 +70,14 @@ def main() -> None:
     state = LauncherState(config, scanner, icons, page_size=settings.cols * settings.rows)
 
     state.load()
+    if config.last_migration_error:
+        QMessageBox.warning(
+            None,
+            "Linxpad",
+            "Migrating your saved settings failed. Your previous data was kept "
+            "where possible; defaults may be in use.\n\n"
+            f"Details: {config.last_migration_error}",
+        )
     if state.is_first_run():
         state.apply_scan_results(scanner.scan())
 

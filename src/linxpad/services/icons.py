@@ -16,6 +16,7 @@ import logging
 import os
 import subprocess
 import xml.etree.ElementTree as ET
+from collections import OrderedDict
 
 logger = logging.getLogger(__name__)
 
@@ -98,26 +99,143 @@ def detect_icon_theme(
 
 
 class IconResolver:
+    MAX_CACHE_ENTRIES = 500
+    MAX_CACHE_SIZE_MB = 50
+    _LOG_EVERY = 100
+
     def __init__(self, detected_theme: str | None = None):
-        self._cache: dict = {}
+        self._theme = detected_theme.lower() if detected_theme else ""
         self._theme_priority = dict(_THEME_PRIORITY)
         if detected_theme is not None:
             self._theme_priority[detected_theme.lower()] = 5
+        # Level 1: (icon_name, theme, size) -> path | None
+        self._path_cache: OrderedDict = OrderedDict()
+        # Level 2: base dir -> (stem index, {dir: mtime})
+        self._walk_cache: dict[str, tuple[dict[str, list[str]], dict[str, float]]] = {}
+        # Level 3: (icon_path, size) -> QPixmap
+        self._pixmap_cache: OrderedDict = OrderedDict()
+        self._pixmap_sizes: dict = {}
+        self._stats = {"hits": 0, "misses": 0, "evictions": 0, "current_size_bytes": 0}
 
-    def resolve(self, icon_name: str | None) -> str | None:
+    # ── public API ────────────────────────────────────────────────────────────
+
+    def resolve(self, icon_name: str | None, size: int = 0) -> str | None:
         if not icon_name:
             return None
-        if icon_name in self._cache:
-            cached = self._cache[icon_name]
+        key = (icon_name, self._theme, size)
+        if key in self._path_cache:
+            cached = self._path_cache[key]
             if cached is None or os.path.exists(cached):
+                self._path_cache.move_to_end(key)
+                self._record(hit=True)
                 return cached
-            # Cached path no longer exists — evict and re-resolve
+            del self._path_cache[key]  # stale: file vanished
 
-        result = self._find(icon_name)
-        self._cache[icon_name] = result
+        self._record(hit=False)
+        result = self._find(icon_name, size) if size else self._find(icon_name)
+        self._path_cache[key] = result
+        while len(self._path_cache) > self.MAX_CACHE_ENTRIES:
+            self._path_cache.popitem(last=False)
+            self._stats["evictions"] += 1
         return result
 
-    def _find(self, icon_name: str) -> str | None:
+    def get_pixmap(self, icon_path: str, size: int):
+        """Return a cached QPixmap scaled to ``size`` for ``icon_path`` (None if unloadable)."""
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QPixmap
+
+        key = (icon_path, size)
+        if key in self._pixmap_cache:
+            self._pixmap_cache.move_to_end(key)
+            self._record(hit=True)
+            return self._pixmap_cache[key]
+
+        self._record(hit=False)
+        pixmap = QPixmap(icon_path)
+        if pixmap.isNull():
+            return None
+        pixmap = pixmap.scaled(
+            size,
+            size,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        nbytes = pixmap.width() * pixmap.height() * 4
+        self._evict_if_needed(nbytes)
+        self._pixmap_cache[key] = pixmap
+        self._pixmap_sizes[key] = nbytes
+        self._stats["current_size_bytes"] += nbytes
+        return pixmap
+
+    def cache_stats(self) -> dict:
+        total = self._stats["hits"] + self._stats["misses"]
+        return {
+            **self._stats,
+            "hit_rate": self._stats["hits"] / total * 100 if total else 0.0,
+            "miss_rate": self._stats["misses"] / total * 100 if total else 0.0,
+            "entries": len(self._pixmap_cache),
+            "path_entries": len(self._path_cache),
+        }
+
+    def clear_cache(self) -> None:
+        self._path_cache.clear()
+        self._walk_cache.clear()
+        self._pixmap_cache.clear()
+        self._pixmap_sizes.clear()
+        self._stats["current_size_bytes"] = 0
+
+    # ── cache internals ───────────────────────────────────────────────────────
+
+    def _record(self, hit: bool) -> None:
+        self._stats["hits" if hit else "misses"] += 1
+        total = self._stats["hits"] + self._stats["misses"]
+        if total % self._LOG_EVERY == 0:
+            s = self.cache_stats()
+            logger.info(
+                "Icon cache stats: hit_rate=%.1f%%, miss_rate=%.1f%%, entries=%d, "
+                "size=%.1fMB, evictions=%d",
+                s["hit_rate"],
+                s["miss_rate"],
+                s["entries"],
+                s["current_size_bytes"] / (1024 * 1024),
+                s["evictions"],
+            )
+
+    def _evict_if_needed(self, incoming: int) -> None:
+        max_bytes = self.MAX_CACHE_SIZE_MB * 1024 * 1024
+        while self._pixmap_cache and (
+            len(self._pixmap_cache) >= self.MAX_CACHE_ENTRIES
+            or self._stats["current_size_bytes"] + incoming > max_bytes
+        ):
+            key, _ = self._pixmap_cache.popitem(last=False)
+            self._stats["current_size_bytes"] -= self._pixmap_sizes.pop(key, 0)
+            self._stats["evictions"] += 1
+
+    def _walk_index(self, base: str) -> dict[str, list[str]]:
+        """Return stem -> [paths] for ``base``, re-walking if any directory mtime changed."""
+        cached = self._walk_cache.get(base)
+        if cached is not None:
+            index, mtimes = cached
+            try:
+                if all(os.stat(d).st_mtime == m for d, m in mtimes.items()):
+                    return index
+            except OSError:
+                pass
+        index = {}
+        mtimes = {}
+        for root, _, files in os.walk(base):
+            try:
+                mtimes[root] = os.stat(root).st_mtime
+            except OSError:
+                continue
+            for f in files:
+                stem, ext = os.path.splitext(f)
+                if ext.lower() in _VALID_EXTS:
+                    index.setdefault(stem, []).append(os.path.join(root, f))
+        self._walk_cache[base] = (index, mtimes)
+        return index
+
+    def _find(self, icon_name: str, size: int = 0) -> str | None:
         if os.path.isabs(icon_name) and os.path.exists(icon_name):
             return icon_name
 
@@ -125,22 +243,38 @@ class IconResolver:
         for base in _SEARCH_PATHS:
             if not os.path.isdir(base):
                 continue
-            for root, _, files in os.walk(base):
-                for f in files:
-                    stem, ext = os.path.splitext(f)
-                    if stem != icon_name or ext.lower() not in _VALID_EXTS:
-                        continue
-                    full = os.path.join(root, f)
-                    theme_score = next(
-                        (p for t, p in self._theme_priority.items() if f"/{t}/" in full), 0
-                    )
-                    size = self._parse_size(full)
-                    candidates.append((size, theme_score, full))
+            for full in self._walk_index(base).get(icon_name, ()):
+                theme_score = next(
+                    (p for t, p in self._theme_priority.items() if f"/{t}/" in full), 0
+                )
+                candidates.append((self._parse_size(full), theme_score, full))
 
         if not candidates:
             return None
         candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
-        return candidates[0][2]
+        return self._select_best_match([c[2] for c in candidates], self._theme, size)
+
+    def _select_best_match(self, candidates: list[str], theme: str, size: int) -> str:
+        """Pick by priority: theme+size, theme only, size only, first available."""
+        theme_seg = f"/{theme.lower()}/" if theme else None
+        want_size = size if size > 0 else None
+
+        def in_theme(p: str) -> bool:
+            return theme_seg is not None and theme_seg in p.lower()
+
+        def at_size(p: str) -> bool:
+            return want_size is not None and self._parse_size(p) == want_size
+
+        for rank in (
+            lambda p: in_theme(p) and at_size(p),
+            in_theme,
+            at_size,
+            lambda p: True,
+        ):
+            for p in candidates:
+                if rank(p):
+                    return p
+        raise ValueError("no candidates")
 
     @staticmethod
     def _parse_size(path: str) -> int:

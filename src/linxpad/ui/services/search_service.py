@@ -10,9 +10,13 @@
 # https://github.com/apapamarkou/linxpad
 # https://apapamarkou.github.io/linxpad/
 
-from PyQt6.QtCore import QTimer
+import logging
+import time
+from PyQt6.QtCore import QTimer, Qt
 
 from ...services import WebSearchWorker, search_home
+
+logger = logging.getLogger(__name__)
 
 
 class SearchService:
@@ -43,28 +47,75 @@ class WebSearchController:
     """Owns the debounce timer and WebSearchWorker; decoupled from the window."""
 
     DELAY_MS = 1500
+    CLEANUP_TIMEOUT_MS = 5000  # 5 seconds timeout for stuck threads
 
-    def __init__(self, on_results):
-        """on_results(results: list) called when search completes."""
+    def __init__(self, on_results, web_search_enabled=False):
+        """on_results(results: list) called when search completes.
+
+        web_search_enabled: bool or zero-arg callable returning bool (default off).
+        """
         self._on_results = on_results
+        self._enabled = web_search_enabled
         self._worker: WebSearchWorker | None = None
         self._timer = QTimer()
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._run)
         self._pending: str = ""
+        self._thread_start_time: float | None = None
+        self._thread_timeout_timer = QTimer()
+        self._thread_timeout_timer.setSingleShot(True)
+        self._thread_timeout_timer.timeout.connect(self._on_thread_timeout)
+
+    def _is_enabled(self) -> bool:
+        return bool(self._enabled() if callable(self._enabled) else self._enabled)
 
     def search(self, query: str) -> None:
+        if not self._is_enabled() or not SearchService.needs_web_search(query):
+            self._timer.stop()
+            return
         self._pending = query
         self._timer.start(self.DELAY_MS)
 
     def cancel(self) -> None:
         self._timer.stop()
+        self._stop_thread_timeout_timer()
         if self._worker and self._worker.isRunning():
             self._worker.quit()
 
     def _run(self) -> None:
+        if not self._is_enabled():
+            return
         if self._worker and self._worker.isRunning():
             self._worker.quit()
+            self._cleanup_worker()
         self._worker = WebSearchWorker(self._pending)
         self._worker.results_ready.connect(self._on_results)
+        self._worker.finished.connect(self._cleanup_worker)
         self._worker.start()
+        self._thread_start_time = time.time()
+        self._thread_timeout_timer.start(self.CLEANUP_TIMEOUT_MS)
+
+    def _cleanup_worker(self) -> None:
+        """Release worker reference and stop timeout timer."""
+        self._stop_thread_timeout_timer()
+        self._thread_start_time = None
+        if self._worker:
+            self._worker.deleteLater()
+            self._worker = None
+
+    def _stop_thread_timeout_timer(self) -> None:
+        """Stop the thread timeout timer if running."""
+        if self._thread_timeout_timer.isActive():
+            self._thread_timeout_timer.stop()
+
+    def _on_thread_timeout(self) -> None:
+        """Called when a thread doesn't complete within the timeout."""
+        if not self._worker or not self._worker.isRunning():
+            return
+        elapsed = time.time() - self._thread_start_time if self._thread_start_time else 0
+        logger.warning(
+            "Web search thread exceeded timeout after %.1fs; initiating cleanup",
+            elapsed,
+        )
+        self._worker.requestInterruption()
+        self._cleanup_worker()

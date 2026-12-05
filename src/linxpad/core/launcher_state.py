@@ -37,7 +37,7 @@ class LauncherState:
         self._icons = icons
         self._page_size = page_size
         self._absence_grace = absence_grace
-        self._absence_counts: dict[str, int] = {}
+        # scan_counter is now stored on each Application object
         self.apps: dict[str, Application] = {}
         self.folders: dict[str, Folder] = {}
 
@@ -65,19 +65,29 @@ class LauncherState:
         found_keys = {(a["name"], a["exec"]) for a in found}
         managed_keys = {(a.name, a.exec): k for k, a in self.apps.items()}
         changed = False
+        counters_changed = False
 
         for key, app_id in list(managed_keys.items()):
+            app = self.apps[app_id]
             if key not in found_keys:
-                # Increment absence count; only remove after grace period
-                self._absence_counts[app_id] = self._absence_counts.get(app_id, 0) + 1
-                if self._absence_counts[app_id] >= self._absence_grace:
-                    self._absence_counts.pop(app_id, None)
-                    # Compact the page this app was on before removing it
-                    self._compact_page_of(self.apps[app_id].sort_id)
+                # Increment scan counter; only remove after grace period
+                app.scan_counter += 1
+                counters_changed = True
+                if app.scan_counter >= self._absence_grace:
+                    # Capture sort_id before removing
+                    sort_id_to_compact = app.sort_id
+                    folder_id = app.folder_id
                     del self.apps[app_id]
+                    # Clean up folder references if app was in a folder
+                    if folder_id and folder_id in self.folders:
+                        if app_id in self.folders[folder_id].app_ids:
+                            self.folders[folder_id].app_ids.remove(app_id)
+                    # Compact the page this app was on before removing it
+                    self._compact_page_of(sort_id_to_compact)
                     changed = True
-            else:
-                self._absence_counts.pop(app_id, None)
+            elif app.scan_counter:
+                app.scan_counter = 0  # Reset counter when app is found
+                counters_changed = True
 
         max_sort = max((a.sort_id for a in self.apps.values()), default=-1)
         max_sort = max(max_sort, max((f.sort_id for f in self.folders.values()), default=-1))
@@ -104,7 +114,8 @@ class LauncherState:
                     app.icon = resolved
                     changed = True
 
-        if changed:
+        # Persist counter-only updates too (Req 1.2) without signalling a UI change
+        if changed or counters_changed:
             self.save()
         return changed
 

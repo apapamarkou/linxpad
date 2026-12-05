@@ -149,7 +149,7 @@ def test_resolve_stale_cached_path_evicts_and_resolves():
     new_path = "/some/valid/replacement/firefox.png"
 
     # Prime cache with a stale (non-existent) path
-    resolver._cache["firefox"] = "/nonexistent/old/firefox.png"
+    resolver._path_cache[("firefox", "", 0)] = "/nonexistent/old/firefox.png"
 
     # _find() will be called because the cached path no longer exists
     with __import__("unittest.mock", fromlist=["patch"]).patch.object(
@@ -159,7 +159,7 @@ def test_resolve_stale_cached_path_evicts_and_resolves():
 
     assert result == new_path, f"Expected re-resolved path {new_path!r}, got {result!r}."
     assert (
-        resolver._cache["firefox"] == new_path
+        resolver._path_cache[("firefox", "", 0)] == new_path
     ), f"Cache should be updated to {new_path!r}, got {resolver._cache['firefox']!r}."
     mock_find.assert_called_once_with("firefox")
 
@@ -181,7 +181,7 @@ def test_resolve_valid_cached_path_returns_cached():
         existing_path = f.name
 
     try:
-        resolver._cache["myapp"] = existing_path
+        resolver._path_cache[("myapp", "", 0)] = existing_path
 
         with patch.object(resolver, "_find") as mock_find:
             result = resolver.resolve("myapp")
@@ -190,3 +190,59 @@ def test_resolve_valid_cached_path_returns_cached():
         mock_find.assert_not_called()
     finally:
         os.unlink(existing_path)
+
+
+# ── Property 16: Theme Prioritization in Matching (task 3.7) ──────────────────
+# Targets the intended interface from design.md / task 3.8:
+#   IconResolver._select_best_match(candidates: list[str], theme: str, size: int) -> str
+# Fails with AttributeError until task 3.8 is implemented.
+
+_THEMES = ["breeze", "adwaita", "papirus", "oxygen", "hicolor"]
+_SIZES = [16, 22, 32, 48, 64, 128]
+
+
+def _icon_path(theme: str, size: int) -> str:
+    return f"/usr/share/icons/{theme}/{size}x{size}/apps/app.png"
+
+
+_candidate_st = st.tuples(st.sampled_from(_THEMES), st.sampled_from(_SIZES))
+
+
+def _expected(cands, theme, size):
+    for rank in (
+        lambda t, s: t == theme and s == size,
+        lambda t, s: t == theme,
+        lambda t, s: s == size,
+        lambda t, s: True,
+    ):
+        for t, s in cands:
+            if rank(t, s):
+                return _icon_path(t, s)
+
+
+@settings(max_examples=200)
+@given(
+    cands=st.lists(_candidate_st, min_size=1, max_size=12, unique=True),
+    theme=st.sampled_from(_THEMES),
+    size=st.sampled_from(_SIZES),
+)
+def test_pbt_theme_prioritized_over_size(cands, theme, size):
+    """Property 16: Theme Prioritization in Matching.
+
+    **Validates: Requirements 7.2**
+
+    Priority: exact theme+size > theme (any size) > size (any theme) > first.
+    A theme match is never displaced by a size-only match.
+    """
+    paths = [_icon_path(t, s) for t, s in cands]
+    chosen = IconResolver(theme)._select_best_match(paths, theme, size)
+
+    assert chosen == _expected(cands, theme, size)
+    if any(t == theme for t, _ in cands):
+        assert f"/{theme}/" in chosen
+
+
+def test_theme_match_wrong_size_beats_size_match_other_theme():
+    """Example: theme match at wrong size wins over other-theme exact size."""
+    paths = [_icon_path("adwaita", 48), _icon_path("breeze", 16)]
+    assert IconResolver("breeze")._select_best_match(paths, "breeze", 48) == paths[1]

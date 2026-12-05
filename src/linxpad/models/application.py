@@ -22,6 +22,7 @@ class Application:
     icon_name: str | None = None
     folder_id: str | None = None
     sort_id: int = 0
+    scan_counter: int = 0
     comment: str | None = None
 
     def to_dict(self) -> dict:
@@ -33,6 +34,7 @@ class Application:
             "icon_name": self.icon_name,
             "folderId": self.folder_id,
             "sortId": self.sort_id,
+            "scan_counter": self.scan_counter,
             "comment": self.comment,
         }
 
@@ -46,5 +48,6 @@ class Application:
             icon_name=d.get("icon_name"),
             folder_id=d.get("folderId"),
             sort_id=d.get("sortId", 0),
+            scan_counter=d.get("scan_counter", 0),
             comment=d.get("comment"),
         )

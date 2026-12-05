@@ -173,3 +173,46 @@ class TestPageSceneIndexAtPos:
         # Far outside the grid
         idx = scene.index_at_pos(QPointF(9999, 9999))
         assert 0 <= idx < 6
+
+
+class TestSceneElementCache:
+    def _scene(self, items, cache):
+        return PageScene(
+            items=items,
+            cols=3,
+            rows=2,
+            cell_size=80,
+            font_size=10,
+            spacing=10,
+            icon_resolver=None,
+            on_item_clicked=lambda *_: None,
+            on_drag_started=lambda *_: None,
+            element_cache=cache,
+        )
+
+    def test_reuses_unchanged_items_and_rebuilds_changed(self, qapp):
+        from linxpad.ui.graphics.page_scene import SceneElementCache
+
+        cache = SceneElementCache()
+        items = [dict(i) for i in _ITEMS]
+        first = self._scene(items, cache)
+        old = {i.item_id: i for i in first.icon_items}
+        first.release_items()
+
+        changed = [dict(i) for i in _ITEMS]
+        changed[0]["name"] = "Renamed"
+        second = self._scene(changed, cache)
+        new = {i.item_id: i for i in second.icon_items}
+
+        assert new[changed[0]["id"]] is not old[changed[0]["id"]]
+        for it in changed[1:]:
+            assert new[it["id"]] is old[it["id"]]
+            assert new[it["id"]].scene() is second
+
+    def test_prune_removes_stale_entries(self, qapp):
+        from linxpad.ui.graphics.page_scene import SceneElementCache
+
+        cache = SceneElementCache()
+        self._scene([dict(i) for i in _ITEMS], cache)
+        cache.prune({_ITEMS[0]["id"]})
+        assert len(cache) == 1

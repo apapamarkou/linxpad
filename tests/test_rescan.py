@@ -67,7 +67,8 @@ def test_main_no_rescan_flag_starts_qt(monkeypatch):
         patch("linxpad.main.SingleInstance") as MockSI,
         patch("linxpad.main.IconResolver"),
         patch("linxpad.main.DesktopScanner"),
-        patch("linxpad.main.ConfigService"),
+        patch("linxpad.main.ConfigService") as MockConfig,
+        patch("linxpad.main.QMessageBox"),
         patch("linxpad.main.UISettings"),
         patch("linxpad.main.LauncherState"),
         patch("linxpad.main.ScannerWorker"),
@@ -75,6 +76,7 @@ def test_main_no_rescan_flag_starts_qt(monkeypatch):
         patch("linxpad.main.DesktopWatcher"),
     ):
         MockSI.return_value.is_primary.return_value = False
+        MockConfig.return_value.last_migration_error = None
         with pytest.raises(SystemExit):
             from linxpad.main import main
 
@@ -92,7 +94,8 @@ def test_watcher_triggers_rescan_on_main_thread(monkeypatch):
         patch("linxpad.main.SingleInstance") as MockSI,
         patch("linxpad.main.IconResolver"),
         patch("linxpad.main.DesktopScanner"),
-        patch("linxpad.main.ConfigService"),
+        patch("linxpad.main.ConfigService") as MockConfig,
+        patch("linxpad.main.QMessageBox"),
         patch("linxpad.main.UISettings"),
         patch("linxpad.main.LauncherState") as MockState,
         patch("linxpad.main.ScannerWorker"),
@@ -101,6 +104,7 @@ def test_watcher_triggers_rescan_on_main_thread(monkeypatch):
         patch("linxpad.main.QTimer") as MockTimer,
     ):
         MockSI.return_value.is_primary.return_value = True
+        MockConfig.return_value.last_migration_error = None
         MockState.return_value.is_first_run.return_value = False
 
         def capture_watcher(on_changed):

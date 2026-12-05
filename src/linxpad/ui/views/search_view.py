@@ -38,12 +38,16 @@ def _open(cmd: list) -> None:
 class SearchView(QScrollArea):
     """Renders search results. Call set_query() to drive the full search flow."""
 
-    def __init__(self, search_service: SearchService, icon_resolver, hide_fn):
+    def __init__(
+        self, search_service: SearchService, icon_resolver, hide_fn, web_search_enabled=False
+    ):
         super().__init__()
         self._service = search_service
         self._icon_resolver = icon_resolver
         self._hide = hide_fn
-        self._web = WebSearchController(on_results=self._apply_web_results)
+        self._web = WebSearchController(
+            on_results=self._apply_web_results, web_search_enabled=web_search_enabled
+        )
 
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)

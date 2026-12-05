@@ -35,7 +35,7 @@ from PyQt6.QtGui import QDrag, QNativeGestureEvent, QPixmap, QWheelEvent
 from PyQt6.QtWidgets import QGraphicsScene, QGraphicsView, QWidget
 
 from .drag_handler import DragHandler
-from .page_scene import PageScene
+from .page_scene import PageScene, SceneElementCache
 
 
 class GridView(QGraphicsView):
@@ -73,6 +73,7 @@ class GridView(QGraphicsView):
         self._cell = 80  # computed on first resize
         self._current_page = 0
         self._pages: list[PageScene] = []
+        self._element_cache = SceneElementCache()
         self._animating = False
 
         self._drag = DragHandler(
@@ -114,6 +115,7 @@ class GridView(QGraphicsView):
             font_size=self._font_size,
             spacing=self._spacing,
             icon_resolver=self._icon_resolver,
+            element_cache=self._element_cache,
             on_item_clicked=lambda item_id, item_type: self.item_clicked.emit(item_id, item_type),
             on_drag_started=lambda item_id: self._start_drag_for(item_id),
         )
@@ -130,10 +132,13 @@ class GridView(QGraphicsView):
 
     def load_pages(self, pages: list[list[dict]]) -> None:
         """Replace all pages with new data."""
+        for old in self._pages:
+            old.release_items()
         self._pages.clear()
         self._animating = False
         for page_items in pages:
             self._pages.append(self._make_scene(page_items))
+        self._element_cache.prune({it["id"] for page in pages for it in page if "id" in it})
         if not self._pages:
             self._pages.append(self._make_scene([]))
         self._current_page = min(self._current_page, len(self._pages) - 1)
