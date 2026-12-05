@@ -14,7 +14,23 @@ mkdir -p "$PKGBUILD_DIR"
 LOCAL_TARBALL="$PKGBUILD_DIR/linxpad-$VERSION.tar.gz"
 git -C "$REPO_ROOT" archive --format=tar.gz --prefix="linxpad-$VERSION/" HEAD \
     -o "$LOCAL_TARBALL"
-SHA256="$(sha256sum "$LOCAL_TARBALL" | cut -d' ' -f1)"
+LOCAL_SHA256="$(sha256sum "$LOCAL_TARBALL" | cut -d' ' -f1)"
+
+# Checksum for the distributed PKGBUILD: only the real GitHub tag tarball counts.
+SOURCE_URL="https://github.com/apapamarkou/linxpad/archive/refs/tags/v$VERSION.tar.gz"
+if git -C "$REPO_ROOT" tag --points-at HEAD | grep -qx "v$VERSION"; then
+    echo "→ HEAD is tagged v$VERSION; downloading $SOURCE_URL"
+    TMP_TARBALL="$(mktemp)"
+    curl -fsSL "$SOURCE_URL" -o "$TMP_TARBALL"
+    SHA256="$(sha256sum "$TMP_TARBALL" | cut -d' ' -f1)"
+    rm -f "$TMP_TARBALL"
+    SUMS_LINE="sha256sums=('$SHA256')"
+else
+    SHA256="SKIP"
+    SUMS_LINE="# HEAD is not tagged v$VERSION, so the GitHub tag tarball checksum is unknown.
+# Regenerate from a tagged commit (or run updpkgsums) before publishing.
+sha256sums=('SKIP')"
+fi
 
 echo "→ Generating PKGBUILD for linxpad $VERSION"
 cat > "$PKGBUILD_DIR/PKGBUILD" << EOF
@@ -29,7 +45,7 @@ license=('GPL-3.0-or-later')
 depends=('python>=3.11' 'python-pyqt6' 'python-watchdog' 'gtk3')
 makedepends=('python-pip' 'python-hatchling')
 source=("https://github.com/apapamarkou/linxpad/archive/refs/tags/v\${pkgver}.tar.gz")
-sha256sums=('$SHA256')
+$SUMS_LINE
 
 build() {
     cd "\$srcdir/linxpad-\$pkgver"
@@ -52,7 +68,7 @@ EOF
 
 echo "✓ PKGBUILD written to $PKGBUILD_DIR/PKGBUILD"
 echo "  sha256: $SHA256"
-echo "  Note: update source= URL and sha256sums after pushing the GitHub tag."
+[[ "$SHA256" == "SKIP" ]] && echo "  Note: sha256sums=SKIP (HEAD not tagged v$VERSION); regenerate from the tagged commit."
 
 # Test with makepkg inside an Arch Docker container using the local tarball
 if command -v docker >/dev/null 2>&1; then
@@ -69,7 +85,9 @@ if command -v docker >/dev/null 2>&1; then
             chown -R builder /home/builder/
             cd /home/builder
             # Patch source= to use local file for testing
-            sed -i 's|source=(.*)|source=(\"linxpad-$VERSION.tar.gz\")|' PKGBUILD
+            # (the local checksum lives only in this container copy, never in the distributed PKGBUILD)
+            sed -i -e 's|^source=(.*)|source=(\"linxpad-$VERSION.tar.gz\")|' \\
+                   -e \"s|^sha256sums=(.*)|sha256sums=('$LOCAL_SHA256')|\" PKGBUILD
             sudo -u builder makepkg --noconfirm --nodeps -f
             find /home/builder -name '*.pkg.tar.zst' -exec cp {} /build/ \;
         "

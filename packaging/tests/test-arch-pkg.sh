@@ -18,8 +18,7 @@ docker run --rm \
     archlinux:latest \
     bash -euo pipefail -c "
         pacman -Syu --noconfirm 2>&1 | tail -3
-        # Install with --noconfirm and ignore dependency checks for test
-        pacman -U --noconfirm --nodeps /tmp/$PKG_NAME 2>&1 | tail -5
+        pacman -U --noconfirm /tmp/$PKG_NAME 2>&1 | tail -5
         echo '→ Verifying installation'
         pacman -Q linxpad
         python3 -c 'import linxpad; print(\"linxpad import OK\")'
