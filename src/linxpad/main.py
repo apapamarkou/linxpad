@@ -31,6 +31,7 @@ from .services.launcher import ApplicationLauncher
 from .ui import LauncherWindow
 from .ui.components.icon_utils import set_icon_theme
 from .utils import SingleInstance
+from .utils.single_instance import SingleInstanceError
 
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
@@ -54,16 +55,24 @@ def main() -> None:
         _rescan()
         return
 
-    app = QApplication(sys.argv)
-    app.setQuitOnLastWindowClosed(False)
+    # Check for another instance first, before any slow work (gsettings, Qt).
+    instance = SingleInstance()
+    try:
+        primary = instance.is_primary()
+    except SingleInstanceError as exc:
+        logging.getLogger(__name__).error("Refusing to start: %s", exc)
+        sys.exit(1)
+    if not primary:
+        sys.exit(0)
 
     theme = detect_icon_theme()
+
+    app = QApplication(sys.argv)
+    app.setQuitOnLastWindowClosed(False)
+    instance.start_listening()
+
     set_icon_theme(theme)
     icons = IconResolver(detected_theme=theme)
-
-    instance = SingleInstance()
-    if not instance.is_primary():
-        sys.exit(0)
 
     deps_ok, deps_error = ApplicationLauncher.check_dependencies()
     if not deps_ok:

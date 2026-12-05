@@ -74,9 +74,7 @@ class DesktopScanner:
         """Apply XDG Hidden/OnlyShowIn/NotShowIn/TryExec rules to raw fields."""
         if str(entry.get("Hidden", "")).lower() in ("true", "1", "yes"):
             return False
-        current = [
-            d for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if d
-        ]
+        current = [d for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if d]
         only = self._split_list(entry.get("OnlyShowIn", ""))
         if "OnlyShowIn" in entry and not any(c in only for c in current):
             return False

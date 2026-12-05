@@ -3,6 +3,7 @@ Feature: linxpad-review-fixes, Property 3.9: Search Result Validation
 **Validates: Requirements 3.9**
 Late-arriving results for cancelled queries must be discarded.
 """
+
 import os
 import tempfile
 import time

@@ -12,7 +12,11 @@ from linxpad.services.desktop import DesktopScanner
 from linxpad.services.icons import IconResolver
 
 _ident = st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789-", min_size=1, max_size=12)
-_name = st.text(alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", min_size=1, max_size=16)
+_name = st.text(
+    alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+    min_size=1,
+    max_size=16,
+)
 
 
 def _entry(name: str, exec_cmd: str, hidden: bool = False) -> str:

@@ -47,9 +47,7 @@ class ApplicationLauncher:
                 return_code = process.wait(timeout=0.1)
             except subprocess.TimeoutExpired:
                 # Still running: reap it in the background to avoid zombies.
-                threading.Thread(
-                    target=process.communicate, daemon=True
-                ).start()
+                threading.Thread(target=process.communicate, daemon=True).start()
                 return True, ""
 
             if return_code != 0:

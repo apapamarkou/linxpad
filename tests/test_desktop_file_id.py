@@ -1,5 +1,3 @@
-import os
-
 from linxpad.services.desktop import DesktopScanner
 
 

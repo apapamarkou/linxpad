@@ -12,7 +12,8 @@
 
 import logging
 import time
-from PyQt6.QtCore import QTimer, Qt
+
+from PyQt6.QtCore import QTimer
 
 from ...services import WebSearchWorker, search_home
 

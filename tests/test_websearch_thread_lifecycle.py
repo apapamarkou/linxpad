@@ -2,6 +2,7 @@
 Feature: linxpad-review-fixes, Property 8: Thread Lifecycle Management
 **Validates: Requirements 3.7, 3.8**
 """
+
 import os
 import time
 from unittest.mock import MagicMock, patch

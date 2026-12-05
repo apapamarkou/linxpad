@@ -28,7 +28,9 @@ def test_transparency_valid_range_unchanged(tmp_path, t):
     view.deleteLater()
 
 
-@pytest.mark.parametrize("t,expected", [(49, 50), (10, 50), (0, 50), (-5, 50), (101, 100), (500, 100)])
+@pytest.mark.parametrize(
+    "t,expected", [(49, 50), (10, 50), (0, 50), (-5, 50), (101, 100), (500, 100)]
+)
 def test_transparency_out_of_range_clamped_in_view(tmp_path, t, expected):
     ui = _ui(tmp_path, transparency=t)
     view = SettingsView(ui)

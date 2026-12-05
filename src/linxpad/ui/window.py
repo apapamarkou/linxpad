@@ -98,8 +98,7 @@ class LauncherWindow(QMainWindow):
 
     def trigger_rescan(self) -> None:
         """Start a background rescan if one is not already running."""
-        if not self._worker.isRunning():
-            self._worker.start()
+        self._worker.request_scan()
 
     # ── icon theme ────────────────────────────────────────────────────────────
 
@@ -582,6 +581,25 @@ class LauncherWindow(QMainWindow):
             self.refresh_display()
         self.hide()
 
+    def reset_view_state(self) -> None:
+        """Reset to the main grid view: leave folder, clear search, restore focus."""
+        self._nav.exit_folder()
+        self._search_timer.stop()
+        self._search.blockSignals(True)
+        self._search.clear()
+        self._search.blockSignals(False)
+        self._search_view.cancel_web_search()
+        self._selected = 0
+        self._static_title.setText("Applications")
+        self.refresh_display()
+        self._pages.setCurrentIndex(0)
+        self.setFocus()
+
+    def showEvent(self, event) -> None:
+        if not self._settings.keep_previous_state and hasattr(self, "_search_timer"):
+            self.reset_view_state()
+        super().showEvent(event)
+
     # ── public API ────────────────────────────────────────────────────────────
 
     def show_window(self) -> None:
@@ -638,6 +656,8 @@ class LauncherWindow(QMainWindow):
             self._nav.exit_folder()
             self.refresh_display()
         else:
+            if not self._settings.keep_previous_state:
+                self.reset_view_state()
             self.hide()
 
     def _handle_enter(self) -> None:
@@ -708,6 +728,8 @@ class LauncherWindow(QMainWindow):
             self._nav.exit_folder()
             self.refresh_display()
         else:
+            if not self._settings.keep_previous_state:
+                self.reset_view_state()
             self.hide()
 
     def _on_folder_rename(self, name: str) -> None:

@@ -81,7 +81,8 @@ def test_main_no_rescan_flag_starts_qt(monkeypatch):
             from linxpad.main import main
 
             main()
-        MockQt.assert_called_once()
+        # Secondary instance exits before any slow init (Req 8.1)
+        MockQt.assert_not_called()
 
 
 def test_watcher_triggers_rescan_on_main_thread(monkeypatch):

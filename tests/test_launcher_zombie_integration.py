@@ -1,4 +1,5 @@
 """Integration test: launched processes are reaped, not left as zombies (Requirements 5.3)."""
+
 import subprocess
 import time
 
@@ -9,9 +10,7 @@ from linxpad.services.launcher import ApplicationLauncher
 
 
 def _ps_state(pid: int) -> str:
-    out = subprocess.run(
-        ["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True
-    )
+    out = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
     return out.stdout.strip()
 
 

@@ -1,7 +1,12 @@
 """Unit tests for ApplicationLauncher.check_dependencies."""
-from unittest.mock import patch
+
+import logging
+import subprocess
+from unittest.mock import MagicMock, patch
 
 from linxpad.services.launcher import ApplicationLauncher
+
+APP_ID = "org.example.App.desktop"
 
 
 def test_check_dependencies_missing_gtk_launch():
@@ -22,32 +27,27 @@ def test_check_dependencies_gtk_launch_present():
 
 
 # --- Launch error handling (Requirements 5.4) ---
-import logging
-import subprocess
-from unittest.mock import MagicMock
-
-APP_ID = "org.example.App.desktop"
 
 
 def test_launch_file_not_found_returns_error_and_logs(caplog):
-    with patch(
-        "linxpad.services.launcher.subprocess.Popen", side_effect=FileNotFoundError
-    ), caplog.at_level(logging.ERROR, logger="linxpad.services.launcher"):
+    with (
+        patch("linxpad.services.launcher.subprocess.Popen", side_effect=FileNotFoundError),
+        caplog.at_level(logging.ERROR, logger="linxpad.services.launcher"),
+    ):
         success, msg = ApplicationLauncher.launch(APP_ID)
     assert success is False
     assert msg == "gtk-launch not found"
-    assert any(
-        r.levelno == logging.ERROR and APP_ID in r.getMessage() for r in caplog.records
-    )
+    assert any(r.levelno == logging.ERROR and APP_ID in r.getMessage() for r in caplog.records)
 
 
 def test_launch_nonzero_exit_returns_stderr_and_logs(caplog):
     proc = MagicMock()
     proc.wait.return_value = 1
     proc.stderr.read.return_value = b"No such application\n"
-    with patch(
-        "linxpad.services.launcher.subprocess.Popen", return_value=proc
-    ) as popen, caplog.at_level(logging.ERROR, logger="linxpad.services.launcher"):
+    with (
+        patch("linxpad.services.launcher.subprocess.Popen", return_value=proc) as popen,
+        caplog.at_level(logging.ERROR, logger="linxpad.services.launcher"),
+    ):
         success, msg = ApplicationLauncher.launch(APP_ID)
     assert popen.call_args.args[0] == ["gtk-launch", APP_ID]
     assert popen.call_args.kwargs["start_new_session"] is True
@@ -59,9 +59,10 @@ def test_launch_nonzero_exit_returns_stderr_and_logs(caplog):
 
 
 def test_launch_unexpected_exception_returns_error_and_logs(caplog):
-    with patch(
-        "linxpad.services.launcher.subprocess.Popen", side_effect=OSError("boom")
-    ), caplog.at_level(logging.ERROR, logger="linxpad.services.launcher"):
+    with (
+        patch("linxpad.services.launcher.subprocess.Popen", side_effect=OSError("boom")),
+        caplog.at_level(logging.ERROR, logger="linxpad.services.launcher"),
+    ):
         success, msg = ApplicationLauncher.launch(APP_ID)
     assert success is False
     assert "boom" in msg
