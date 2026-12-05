@@ -252,10 +252,8 @@ class LauncherState:
             for a in self.apps.values()
             if a.folder_id is None and a.sort_id // self._page_size == folder_page
         ) + sum(1 for f in self.folders.values() if f.sort_id // self._page_size == folder_page)
-        will_delete_folder = folder is not None and len(folder.app_ids) <= 2
-        # If folder dissolves, its slot is reused — net change is +1 (the last remaining app).
-        # If folder stays, the ejected app needs a free slot on the page.
-        slots_needed = 1 if will_delete_folder else 1
+        # The ejected app (or the last remaining app on dissolve) needs one free slot.
+        slots_needed = 1
         if page_count + slots_needed > self._page_size:
             return None  # page full — action blocked
 

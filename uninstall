@@ -13,11 +13,8 @@
 # https://apapamarkou.github.io/linxpad/
  
 # LinxPad uninstaller.
-# Usage: ./uninstall [--wipe]
+# Usage: ./uninstall [--wipe] [--global]
 set -euo pipefail
-
-WIPE=0
-[[ "${1:-}" == "--wipe" ]] && WIPE=1
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'
 
@@ -25,15 +22,40 @@ ok()  { echo -e "${GREEN}✓${NC} $*"; }
 info(){ echo -e "${CYAN}→${NC} $*"; }
 die() { echo -e "${RED}✗${NC} $*" >&2; exit 1; }
 
-ICONS_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
-APPS_DIR="$HOME/.local/share/applications"
+WIPE=0
+GLOBAL=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --wipe)   WIPE=1; shift ;;
+        --global) GLOBAL=1; shift ;;
+        *)        die "Unknown option: $1" ;;
+    esac
+done
+
+if [[ $GLOBAL -eq 1 ]]; then
+    PREFIX="/usr/local"
+    SUDO_PREFIX="sudo"
+else
+    PREFIX="$HOME/.local"
+    SUDO_PREFIX=""
+fi
+
+ICONS_DIR="$PREFIX/share/icons/hicolor/256x256/apps"
+APPS_DIR="$PREFIX/share/applications"
 
 info "Uninstalling LinxPad..."
-pip3 uninstall -y linxpad 2>/dev/null || python3 -m pip uninstall -y linxpad 2>/dev/null || true
-rm -f "$ICONS_DIR/linxpad.png" "$ICONS_DIR/linxpad-glow.png"
-rm -f "$APPS_DIR/linxpad.desktop"
-update-desktop-database "$APPS_DIR" 2>/dev/null || true
-gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
+PIP_ARGS=(-y)
+if python3 -c "
+import sysconfig, pathlib
+raise SystemExit(0 if (pathlib.Path(sysconfig.get_path('stdlib')) / 'EXTERNALLY-MANAGED').exists() else 1)
+" 2>/dev/null; then
+    PIP_ARGS+=(--break-system-packages)
+fi
+$SUDO_PREFIX pip3 uninstall "${PIP_ARGS[@]}" linxpad 2>/dev/null || $SUDO_PREFIX python3 -m pip uninstall "${PIP_ARGS[@]}" linxpad 2>/dev/null || true
+$SUDO_PREFIX rm -f "$ICONS_DIR/linxpad.png" "$ICONS_DIR/linxpad-glow.png"
+$SUDO_PREFIX rm -f "$APPS_DIR/linxpad.desktop"
+$SUDO_PREFIX update-desktop-database "$APPS_DIR" 2>/dev/null || true
+$SUDO_PREFIX gtk-update-icon-cache -f -t "$PREFIX/share/icons/hicolor" 2>/dev/null || true
 ok "LinxPad uninstalled."
 
 if [[ $WIPE -eq 1 ]]; then

@@ -1,7 +1,7 @@
 Source: linxpad
 Section: utils
 Priority: optional
-Maintainer: Andrianos Papamarkou <andrianos@example.com>
+Maintainer: Andrianos Papamarkou <papamarkoua@gmail.com>
 Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.6.2
 Homepage: <https://github.com/apapamarkou/linxpad>

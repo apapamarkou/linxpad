@@ -95,7 +95,9 @@ class SingleInstance(QObject):
         if self._server is None or self._thread is not None:
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._serve, name="linxpad-single-instance", daemon=True)
+        self._thread = threading.Thread(
+            target=self._serve, name="linxpad-single-instance", daemon=True
+        )
         self._thread.start()
 
     def _serve(self) -> None:

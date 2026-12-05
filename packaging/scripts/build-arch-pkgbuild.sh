@@ -18,7 +18,7 @@ SHA256="$(sha256sum "$LOCAL_TARBALL" | cut -d' ' -f1)"
 
 echo "→ Generating PKGBUILD for linxpad $VERSION"
 cat > "$PKGBUILD_DIR/PKGBUILD" << EOF
-# Maintainer: Andrianos Papamarkou <andrianos@example.com>
+# Maintainer: Andrianos Papamarkou <papamarkoua@gmail.com>
 pkgname=linxpad
 pkgver=$VERSION
 pkgrel=1

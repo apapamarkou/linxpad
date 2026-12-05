@@ -10,7 +10,7 @@
 # https://github.com/apapamarkou/linxpad
 # https://apapamarkou.github.io/linxpad/
 
-"""Settings overlay panel for Full Screen Launcher."""
+"""Settings overlay panel for LinxPad."""
 
 import copy
 

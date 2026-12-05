@@ -1,4 +1,5 @@
 """Unit tests for ScannerWorker scan request queue. Requirements 10.1-10.4."""
+
 import os
 import threading
 import time

@@ -27,7 +27,9 @@ class _BlockingScanner:
         return []
 
 
-@settings(max_examples=20, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@settings(
+    max_examples=20, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
 @given(extra_requests=st.integers(min_value=1, max_value=10))
 def test_scan_request_during_scan_is_queued_and_runs_after(extra_requests):
     """**Validates: Requirements 10.1, 10.2**"""

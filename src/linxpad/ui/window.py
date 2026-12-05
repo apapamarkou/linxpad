@@ -44,6 +44,7 @@ from ..core import LauncherState, ScannerWorker
 from ..services import UISettings
 from ..services.launcher import ApplicationLauncher
 from .components import InlineTitle
+from .event_filters import DropTargetFilter, MousePressFilter, ResizeFilter
 from .graphics import DotsIndicator, GridView
 from .services import SearchService
 from .settings_view import SettingsView
@@ -168,7 +169,6 @@ class LauncherWindow(QMainWindow):
         self._dots = DotsIndicator()
         self._dots.page_requested.connect(self._grid_view.go_to_page)
         self._grid_view.anim_started.connect(lambda: self._grid_view.setScene(QGraphicsScene()))
-        self._grid_view.anim_ended.connect(lambda: None)
 
         grid_container = QWidget()
         gc_layout = QVBoxLayout(grid_container)
@@ -210,7 +210,7 @@ class LauncherWindow(QMainWindow):
             "⧖  Drop onto another app to create a folder", central
         )
 
-        central.resizeEvent = lambda e: self._on_central_resize()
+        ResizeFilter(central, lambda e: self._on_central_resize())
 
     def _build_header(self) -> QWidget:
         header = QWidget()
@@ -229,7 +229,7 @@ class LauncherWindow(QMainWindow):
             "padding: 4px 8px; border-radius: 8px;"
         )
         gear.setCursor(Qt.CursorShape.PointingHandCursor)
-        gear.mousePressEvent = lambda _e: self._open_settings()
+        MousePressFilter(gear, lambda _e: self._open_settings())
 
         hl.addWidget(self._static_title)
         hl.addWidget(self._inline_title)
@@ -345,10 +345,7 @@ class LauncherWindow(QMainWindow):
             self._nav.current_page = self._grid_view.current_page
 
         timer.timeout.connect(_flip)
-        label.dragEnterEvent = _drag_enter
-        label.dragLeaveEvent = _drag_leave
-        label.dragMoveEvent = lambda e: e.acceptProposedAction()
-        label.dropEvent = _drop
+        DropTargetFilter(label, _drag_enter, _drag_leave, lambda e: e.acceptProposedAction(), _drop)
         return label
 
     # ── layout helpers ────────────────────────────────────────────────────────

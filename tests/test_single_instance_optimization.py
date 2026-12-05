@@ -21,7 +21,9 @@ def _patch_main(manager, primary):
         "detect_icon_theme": MagicMock(
             side_effect=lambda *a, **k: (manager.detect_icon_theme(), "theme")[1]
         ),
-        "QApplication": MagicMock(side_effect=lambda *a, **k: (manager.QApplication(), MagicMock())[1]),
+        "QApplication": MagicMock(
+            side_effect=lambda *a, **k: (manager.QApplication(), MagicMock())[1]
+        ),
         "set_icon_theme": MagicMock(),
         "IconResolver": MagicMock(),
         "ApplicationLauncher": MagicMock(),

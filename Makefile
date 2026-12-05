@@ -1,6 +1,6 @@
-.PHONY: run test lint format check install uninstall wipe release packages package test-packages test-package test-appimage
+.PHONY: archive run test lint format check install uninstall wipe release packages package test-packages test-package test-appimage
 
-ICONS_DIR := $(HOME)/.local/share/icons
+ICONS_DIR := $(HOME)/.local/share/icons/hicolor/256x256/apps
 APPS_DIR  := $(HOME)/.local/share/applications
 SRC_APP_ICON  := src/linxpad/icons/linxpad.png
 SRC_GLOW_ICON := src/linxpad/icons/linxpad-glow.png
@@ -53,3 +53,5 @@ test-package:
 
 test-appimage:
 	bash packaging/tests/test-appimage.sh packaging/output/LinxPad-*.AppImage
+archive:
+	tar --exclude="*.pyc" --exclude="__pycache__" --exclude=".git" --exclude="linxpad.tar.gz" -czf linxpad.tar.gz -C .. $(notdir $(CURDIR))

@@ -9,7 +9,7 @@ description = "A macOS-style fullscreen application launcher for Linux (X11 + Wa
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.11"
-authors = [{ name = "Andrianos Papamarkou", email = "andrianos@example.com" }]
+authors = [{ name = "Andrianos Papamarkou", email = "papamarkoua@gmail.com" }]
 keywords = ["launcher", "linux", "pyqt6", "desktop"]
 classifiers = [
     "Development Status :: 4 - Beta",

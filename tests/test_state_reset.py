@@ -47,7 +47,9 @@ def _make_window(tmp, keep):
         "a3": Application(id="a3", name="Gamma", exec="a3.desktop", sort_id=2),
     }
     folders = {"f1": Folder(id="f1", name="Folder", app_ids=["a1", "a2"], sort_id=3)}
-    state = LauncherState(_FakeConfig(apps, folders), DesktopScanner(IconResolver()), IconResolver())
+    state = LauncherState(
+        _FakeConfig(apps, folders), DesktopScanner(IconResolver()), IconResolver()
+    )
     state.load()
     path = os.path.join(tmp, "settings.conf")
     with open(path, "w") as f:

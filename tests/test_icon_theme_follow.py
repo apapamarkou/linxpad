@@ -13,7 +13,6 @@ import tempfile
 import textwrap
 from unittest.mock import patch
 
-import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -269,16 +268,10 @@ def test_pbt_preservation_absolute_path_returned_as_is() -> None:
 #
 # Validates: Requirements 3.4, 3.5
 #
-# NOTE: IconResolver.__init__ does NOT yet accept detected_theme on unfixed
-# code. This test is marked xfail so it "passes" (as an expected failure) now
-# and flips to a real PASS once the fix is applied.
+# NOTE: IconResolver.__init__ now accepts detected_theme; this test passes.
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(
-    reason="detected_theme param not yet implemented in IconResolver.__init__",
-    strict=False,
-)
 @settings(max_examples=30)
 @given(icon_name=_icon_name_strategy)
 def test_pbt_preservation_detected_theme_none_matches_no_arg(icon_name: str) -> None:

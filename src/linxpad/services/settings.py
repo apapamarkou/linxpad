@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 SETTINGS_FILE = os.path.expanduser("~/.config/linxpad/settings.conf")
 
-_DEFAULTS = {
+DEFAULT_SETTINGS = {
     "cols": "8",
     "rows": "3",
     "spacing": "10",
@@ -46,6 +46,41 @@ _DEFAULTS = {
     "keep-previous-state": "yes",
     "web-search-enabled": "no",
 }
+
+_DEFAULTS = DEFAULT_SETTINGS  # backward-compatible alias
+
+_TEMPLATE = (
+    "# LinxPad \u2014 UI settings\n"
+    "\n"
+    "# App grid configuration\n"
+    "rows={rows}\n"
+    "cols={cols}\n"
+    "\n"
+    "# Grid spacing between icons (pixels)\n"
+    "spacing={spacing}\n"
+    "\n"
+    "# Font size for app icon labels (points, 8\u201332)\n"
+    "font-size={font-size}\n"
+    "\n"
+    "# Transparency: 0 = completely transparent, 100 = no transparency\n"
+    "transparency={transparency}\n"
+    "\n"
+    "# Launch mode: window or full-screen\n"
+    "launch-as={launch-as}\n"
+    "\n"
+    "# Keep search/folder state when re-opening: yes or no\n"
+    "keep-previous-state={keep-previous-state}\n"
+    "\n"
+    "# Automatically search the web when no local results match: yes or no\n"
+    "web-search-enabled={web-search-enabled}\n"
+)
+
+
+def render_settings(values: dict) -> str:
+    """Render the settings file text from *values* (missing keys use defaults)."""
+    merged = {**DEFAULT_SETTINGS, **values}
+    return _TEMPLATE.format(**merged)
+
 
 _VALID = {
     "launch-as": {"window", "full-screen"},
@@ -57,7 +92,7 @@ _VALID = {
 class UISettings:
     def __init__(self, path: str = SETTINGS_FILE):
         self._path = path
-        self._values = dict(_DEFAULTS)
+        self._values = dict(DEFAULT_SETTINGS)
         self._load()
 
     # ── public properties ────────────────────────────────────────────────────
@@ -67,28 +102,28 @@ class UISettings:
         try:
             return max(1, min(16, int(self._values["cols"])))
         except ValueError:
-            return int(_DEFAULTS["cols"])
+            return int(DEFAULT_SETTINGS["cols"])
 
     @property
     def rows(self) -> int:
         try:
             return max(1, min(10, int(self._values["rows"])))
         except ValueError:
-            return int(_DEFAULTS["rows"])
+            return int(DEFAULT_SETTINGS["rows"])
 
     @property
     def spacing(self) -> int:
         try:
             return max(0, min(60, int(self._values["spacing"])))
         except ValueError:
-            return int(_DEFAULTS["spacing"])
+            return int(DEFAULT_SETTINGS["spacing"])
 
     @property
     def font_size(self) -> int:
         try:
             return max(8, min(32, int(self._values["font-size"])))
         except ValueError:
-            return int(_DEFAULTS["font-size"])
+            return int(DEFAULT_SETTINGS["font-size"])
 
     @property
     def opacity(self) -> float:
@@ -96,7 +131,7 @@ class UISettings:
         try:
             t = max(0, min(100, int(self._values["transparency"])))
         except ValueError:
-            t = int(_DEFAULTS["transparency"])
+            t = int(DEFAULT_SETTINGS["transparency"])
         return t / 100.0
 
     @property
@@ -125,7 +160,7 @@ class UISettings:
                         continue
                     key, _, value = line.partition("=")
                     key, value = key.strip(), value.strip()
-                    if key not in _DEFAULTS:
+                    if key not in DEFAULT_SETTINGS:
                         continue
                     allowed = _VALID.get(key)
                     if allowed and value not in allowed:
@@ -141,31 +176,7 @@ class UISettings:
         tmp = self._path + ".tmp"
         try:
             with open(tmp, "w", encoding="utf-8") as f:
-                f.write(
-                    "# Full Screen Launcher \u2014 UI settings\n"
-                    "\n"
-                    "# App grid configuration\n"
-                    f"rows={self._values['rows']}\n"
-                    f"cols={self._values['cols']}\n"
-                    "\n"
-                    "# Grid spacing between icons (pixels)\n"
-                    f"spacing={self._values['spacing']}\n"
-                    "\n"
-                    "# Font size for app icon labels (points, 8\u201332)\n"
-                    f"font-size={self._values['font-size']}\n"
-                    "\n"
-                    "# Transparency: 0 = completely transparent, 100 = no transparency\n"
-                    f"transparency={self._values['transparency']}\n"
-                    "\n"
-                    "# Launch mode: window or full-screen\n"
-                    f"launch-as={self._values['launch-as']}\n"
-                    "\n"
-                    "# Keep search/folder state when re-opening: yes or no\n"
-                    f"keep-previous-state={self._values['keep-previous-state']}\n"
-                    "\n"
-                    "# Automatically search the web when no local results match: yes or no\n"
-                    f"web-search-enabled={self._values['web-search-enabled']}\n"
-                )
+                f.write(render_settings(self._values))
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp, self._path)
@@ -176,30 +187,6 @@ class UISettings:
         os.makedirs(os.path.dirname(self._path), exist_ok=True)
         try:
             with open(self._path, "w", encoding="utf-8") as f:
-                f.write(
-                    "# Full Screen Launcher — UI settings\n"
-                    "\n"
-                    "# App grid configuration\n"
-                    "rows=3\n"
-                    "cols=8\n"
-                    "\n"
-                    "# Grid spacing between icons (pixels)\n"
-                    "spacing=10\n"
-                    "\n"
-                    "# Font size for app icon labels (points, 8–32)\n"
-                    "font-size=14\n"
-                    "\n"
-                    "# Transparency: 0 = completely transparent, 100 = no transparency\n"
-                    "transparency=95\n"
-                    "\n"
-                    "# Launch mode: window or full-screen\n"
-                    "launch-as=full-screen\n"
-                    "\n"
-                    "# Keep search/folder state when re-opening: yes or no\n"
-                    "keep-previous-state=yes\n"
-                    "\n"
-                    "# Automatically search the web when no local results match: yes or no\n"
-                    "web-search-enabled=no\n"
-                )
+                f.write(render_settings(DEFAULT_SETTINGS))
         except Exception:
             logger.exception("Failed to write default settings to %s", self._path)

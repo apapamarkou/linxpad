@@ -15,6 +15,7 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
+from ..event_filters import MousePressFilter
 from ..theme import DOT_ACTIVE, DOT_INACTIVE
 
 
@@ -42,7 +43,7 @@ class DotsIndicator(QWidget):
             dot.setFixedSize(self.DOT_SIZE, self.DOT_SIZE)
             dot.setStyleSheet(DOT_INACTIVE)
             dot.setCursor(Qt.CursorShape.PointingHandCursor)
-            dot.mousePressEvent = lambda _e, n=i: self.page_requested.emit(n)
+            MousePressFilter(dot, lambda _e, n=i: self.page_requested.emit(n))
             self._layout.addWidget(dot)
             self._dots.append(dot)
         self.setVisible(count > 1)
