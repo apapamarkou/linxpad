@@ -69,6 +69,7 @@ def main() -> None:
     theme = detect_icon_theme()
 
     app = QApplication(sys.argv)
+    app.setDesktopFileName("linxpad")
     app.setQuitOnLastWindowClosed(False)
     instance.start_listening()
 

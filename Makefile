@@ -14,7 +14,7 @@ install:
 	mkdir -p $(ICONS_DIR) $(APPS_DIR)
 	cp $(SRC_APP_ICON) $(ICONS_DIR)/linxpad.png
 	cp $(SRC_GLOW_ICON) $(ICONS_DIR)/linxpad-glow.png
-	@printf '[Desktop Entry]\nType=Application\nName=LinxPad\nComment=Full screen applications files folders and web search launcher for desktops\nExec=linxpad\nIcon=$(ICONS_DIR)/linxpad.png\nCategories=Utility;\nTerminal=false\nStartupNotify=false\nStartupWMClass=LinxPad\n' > $(DESKTOP)
+	install -Dm644 packaging/specs/linxpad.desktop $(DESKTOP)
 	update-desktop-database $(APPS_DIR) 2>/dev/null || true
 
 uninstall:

@@ -7,5 +7,5 @@ Icon=linxpad
 Categories=Utility;
 Terminal=false
 StartupNotify=false
-StartupWMClass=LinxPad
+StartupWMClass=linxpad
 Keywords=launcher;applications;search;
