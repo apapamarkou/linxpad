@@ -10,31 +10,29 @@
 # https://github.com/apapamarkou/linxpad
 # https://apapamarkou.github.io/linxpad/
 
-import os
-import subprocess
+import logging
 import urllib.parse
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QMessageBox, QScrollArea, QVBoxLayout, QWidget
 
 from ...services.filesearch import FilesearchController
+from ...services.host_process import spawn_detached
 from ...services.launcher import ApplicationLauncher
+from ...services.web_provider import BROWSER_SEARCH_URL
 from ..components import FileRow, SearchRow, SectionHeader, WebResultRow, WebSearchRow
 from ..services import SearchService, WebSearchController
 from ..theme import ROW_NORMAL, ROW_SELECTED
 
-# When running from an AppImage, LD_LIBRARY_PATH points to bundled libs.
-# gtk-launch/xdg-open are host binaries — strip it to avoid GLib conflicts.
-_HOST_ENV = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
-if "APPDIR" in os.environ:
-    _HOST_ENV["PATH"] = os.environ.get("PATH_ORIG") or os.environ.get("PATH", "")
+logger = logging.getLogger(__name__)
 
 
-def _open(cmd: list) -> None:
+def _is_web_url(url) -> bool:
     try:
-        subprocess.Popen(cmd, env=_HOST_ENV)
-    except Exception:
-        pass
+        p = urllib.parse.urlparse(url)
+    except (ValueError, AttributeError):
+        return False
+    return p.scheme in ("http", "https") and bool(p.netloc)
 
 
 class SearchView(QScrollArea):
@@ -193,22 +191,25 @@ class SearchView(QScrollArea):
 
     def _make_file_opener(self, path: str):
         def _open_file():
-            _open(["xdg-open", path])
+            spawn_detached(["xdg-open", path])
             self._hide()
 
         return _open_file
 
     def _make_web_opener(self, query: str):
         def _open_web():
-            url = f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}"
-            _open(["xdg-open", url])
+            url = BROWSER_SEARCH_URL.format(query=urllib.parse.quote_plus(query))
+            spawn_detached(["xdg-open", url])
             self._hide()
 
         return _open_web
 
     def _make_url_opener(self, url: str):
         def _open_url():
-            _open(["xdg-open", url])
+            if not _is_web_url(url):
+                logger.warning("Refusing to open non-web URL: %r", url)
+                return
+            spawn_detached(["xdg-open", url])
             self._hide()
 
         return _open_url

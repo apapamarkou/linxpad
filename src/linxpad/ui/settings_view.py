@@ -25,6 +25,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from ..services.web_provider import PROVIDER_NAME
+
 _SPACING_STEPS = [10, 20, 30, 40, 50, 60]
 
 _PANEL_STYLE = """
@@ -180,7 +182,9 @@ class SettingsView(QWidget):
         self._web_search_cb.setChecked(settings.web_search_enabled)
         layout.addWidget(self._web_search_cb)
 
-        web_help = QLabel("Automatically search the web when no local results match")
+        web_help = QLabel(
+            f"Automatically search the web ({PROVIDER_NAME}) when no local results match"
+        )
         web_help.setWordWrap(True)
         web_help.setStyleSheet("color: #888; font-size: 12px; background: transparent;")
         layout.addWidget(web_help)

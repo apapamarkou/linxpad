@@ -10,6 +10,7 @@
 # https://github.com/apapamarkou/linxpad
 # https://apapamarkou.github.io/linxpad/
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from ..theme import SECTION_HEADER
@@ -21,6 +22,7 @@ class SectionHeader(QWidget):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 18, 12, 4)
         self._label = QLabel(text)
+        self._label.setTextFormat(Qt.TextFormat.PlainText)
         self._label.setStyleSheet(SECTION_HEADER)
         layout.addWidget(self._label)
         layout.addStretch()

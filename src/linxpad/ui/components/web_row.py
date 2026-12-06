@@ -11,11 +11,13 @@
 # https://apapamarkou.github.io/linxpad/
 
 import os
-from urllib.parse import urlparse
+from urllib.parse import quote_plus, urlparse
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QLabel
 
+from ...services.web_provider import BROWSER_SEARCH_URL
 from ..theme import ROW_DESC, ROW_LINK, ROW_NAME, ROW_PATH, ROW_URL
 from .base_row import BaseRow
 
@@ -47,7 +49,7 @@ class WebSearchRow(BaseRow):
             self.icon_label.setStyleSheet("font-size: 20px; background: transparent;")
 
         self.add_primary(f'Search for "{query}"', ROW_NAME)
-        self.add_secondary(f"https://www.google.com/search?q={query.replace(' ', '+')}", ROW_URL)
+        self.add_secondary(BROWSER_SEARCH_URL.format(query=quote_plus(query)), ROW_URL)
 
 
 class WebResultRow(BaseRow):
@@ -61,16 +63,20 @@ class WebResultRow(BaseRow):
         self.icon_label.hide()
 
         title = QLabel(result["title"])
+        title.setTextFormat(Qt.TextFormat.PlainText)
         title.setStyleSheet(ROW_LINK)
         title.setWordWrap(True)
         self._text_layout.addWidget(title)
 
         base_url = result.get("base") or urlparse(result["url"]).netloc or result["url"]
-        self._text_layout.addWidget(QLabel(base_url))
+        url_label = QLabel(base_url)
+        url_label.setTextFormat(Qt.TextFormat.PlainText)
+        self._text_layout.addWidget(url_label)
         self._text_layout.itemAt(self._text_layout.count() - 1).widget().setStyleSheet(ROW_URL)
 
         if result.get("description"):
             desc = QLabel(result["description"])
+            desc.setTextFormat(Qt.TextFormat.PlainText)
             desc.setStyleSheet(ROW_DESC)
             desc.setWordWrap(True)
             self._text_layout.addWidget(desc)

@@ -10,6 +10,7 @@
 # https://github.com/apapamarkou/linxpad
 # https://apapamarkou.github.io/linxpad/
 
+import html as _html
 import logging
 import re
 import threading
@@ -17,6 +18,8 @@ from urllib.parse import quote_plus, urlparse
 from urllib.request import Request, urlopen
 
 from PyQt6.QtCore import QThread, pyqtSignal
+
+from .web_provider import HTML_SEARCH_URL
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +66,8 @@ def _extract_ddg_results(html: str, max_results: int = 15) -> list[dict]:
             continue  # internal DDG link, skip
 
         # Strip HTML tags from title and snippet
-        title = re.sub(r"<[^>]+>", "", title_html).strip()
-        snippet = re.sub(r"<[^>]+>", "", snippet_html).strip()
+        title = _html.unescape(re.sub(r"<[^>]+>", "", title_html)).strip()
+        snippet = _html.unescape(re.sub(r"<[^>]+>", "", snippet_html)).strip()
 
         if not title or not url.startswith("http"):
             continue
@@ -77,7 +80,7 @@ def _extract_ddg_results(html: str, max_results: int = 15) -> list[dict]:
 
 class WebSearchWorker(QThread):
     results_ready = pyqtSignal(list)  # list of {title, url, base, description}
-    finished = pyqtSignal()  # emitted when thread completes (success or cancellation)
+    search_done = pyqtSignal()  # emitted when thread completes (success or cancellation)
 
     def __init__(self, query: str, parent=None):
         super().__init__(parent)
@@ -91,23 +94,20 @@ class WebSearchWorker(QThread):
         return self._cancelled.is_set() or self.isInterruptionRequested()
 
     def run(self) -> None:
-        if self._is_cancelled():
-            self.finished.emit()
-            return
         try:
-            url = f"https://html.duckduckgo.com/html/?q={quote_plus(self._query)}"
+            if self._is_cancelled():
+                return
+            url = HTML_SEARCH_URL.format(query=quote_plus(self._query))
             req = Request(url, headers=_HEADERS)
             with urlopen(req, timeout=8) as resp:
                 chunks = []
                 while chunk := resp.read(8192):
                     if self._is_cancelled():
-                        self.finished.emit()
                         return
                     chunks.append(chunk)
                 html = b"".join(chunks).decode("utf-8", errors="ignore")
 
             if self._is_cancelled():
-                self.finished.emit()
                 return
             results = _extract_ddg_results(html)
             self.results_ready.emit(results)
@@ -116,4 +116,4 @@ class WebSearchWorker(QThread):
             if not self._is_cancelled():
                 self.results_ready.emit([])
         finally:
-            self.finished.emit()
+            self.search_done.emit()

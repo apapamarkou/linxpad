@@ -57,7 +57,7 @@ def hidden():
 @pytest.fixture
 def opened(monkeypatch):
     calls = []
-    monkeypatch.setattr(sv, "_open", lambda cmd: calls.append(cmd))
+    monkeypatch.setattr(sv, "spawn_detached", lambda cmd: calls.append(cmd))
     return calls
 
 
@@ -313,10 +313,10 @@ def test_file_row_click_opens_path_and_hides(view, hidden, opened):
     assert hidden == [1]
 
 
-def test_web_search_row_click_opens_quoted_google_url(view, hidden, opened):
+def test_web_search_row_click_opens_quoted_provider_url(view, hidden, opened):
     view.set_query("a b c d e f g h i")
     view.rows[-1]._on_click()
-    assert opened == [["xdg-open", "https://www.google.com/search?q=a+b+c+d+e+f+g+h+i"]]
+    assert opened == [["xdg-open", "https://duckduckgo.com/?q=a+b+c+d+e+f+g+h+i"]]
     assert hidden == [1]
 
 
@@ -353,14 +353,6 @@ def test_toggle_off_removes_existing_web_row_on_next_render(qapp, hidden):
     v.cancel_web_search()
 
 
-def test_open_helper_swallows_errors(monkeypatch):
-    def boom(*a, **k):
-        raise OSError("nope")
-
-    monkeypatch.setattr(sv.subprocess, "Popen", boom)
-    sv._open(["xdg-open", "x"])
-
-
 def test_search_result_launches_with_its_id_not_exec(qapp, hidden, monkeypatch):
     apps = [{"id": "org.x.App.desktop", "name": "Xapp", "exec": "x --flag %U", "icon": ""}]
     v = _make(qapp, hidden, FakeService(apps=apps, files=[]))
@@ -372,3 +364,32 @@ def test_search_result_launches_with_its_id_not_exec(qapp, hidden, monkeypatch):
     v.launch_first()
     assert launched == ["org.x.App.desktop"]
     v.cancel_web_search()
+
+
+def test_web_result_non_web_url_not_opened(view, hidden, opened):
+    view.set_query("long query text")
+    view._make_url_opener("file:///etc/passwd")()
+    assert opened == []
+    assert hidden == []
+# --- task 8.11: plain text and provider on search rows (Req 10.1, 13.2) ---
+def test_search_rows_use_plain_text_format(qapp):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QLabel
+
+    for row in (
+        FileRow({"name": "<b>x</b>", "path": "/tmp/<i>y", "is_dir": False}, lambda: None),
+        WebSearchRow("<b>q</b>", lambda: None),
+    ):
+        labels = row.findChildren(QLabel)
+        assert labels
+        for lb in labels:
+            if lb.text() and lb is not row.icon_label:
+                assert lb.textFormat() == Qt.TextFormat.PlainText
+
+
+def test_web_search_row_shows_provider_url(qapp):
+    from PyQt6.QtWidgets import QLabel
+
+    row = WebSearchRow("a b", lambda: None)
+    texts = [lb.text() for lb in row.findChildren(QLabel)]
+    assert "https://duckduckgo.com/?q=a+b" in texts

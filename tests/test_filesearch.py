@@ -264,3 +264,64 @@ def test_controller_cancel_stops_worker():
         c.cancel()
         assert c._worker_thread is None
         assert not worker.isRunning()
+# --- task 8.11: time budget, lock, shared matcher (Req 12.1, 12.3, 12.4) ---
+def test_time_budget_stops_walk_with_patched_clock(tmp_path):
+    for i in range(5):
+        (tmp_path / f"f{i}.txt").write_text("x")
+    ticks = iter([0.0, 1.0, 100.0, 100.0, 100.0, 100.0, 100.0, 100.0])
+    with patch.object(fs.time, "monotonic", lambda: next(ticks, 100.0)):
+        w, found, done = _run_worker(str(tmp_path), "f")
+        w.run()
+    assert found == []
+    assert done == [7]
+
+
+def test_start_search_holds_lock_during_id_assignment():
+    c = FilesearchController(root=tempfile.gettempdir())
+    held = []
+
+    class _Lock:
+        def __init__(self, inner):
+            self.inner = inner
+            self.depth = 0
+
+        def __enter__(self):
+            self.depth += 1
+            return self.inner.__enter__()
+
+        def __exit__(self, *a):
+            self.depth -= 1
+            return self.inner.__exit__(*a)
+
+    lock = _Lock(c._lock)
+    c._lock = lock
+
+    class _Probe(FilesearchWorker):
+        def __init__(self, *a, **k):
+            held.append((lock.depth, c._next_id, c._active_id))
+            super().__init__(*a, **k)
+
+    with patch.object(fs, "FilesearchWorker", _Probe):
+        w = c._start_search("zzzqqq")
+    w.wait(5000)
+    # ID assigned under the lock, lock released before worker construction
+    assert held == [(0, 1, 1)]
+    assert c.is_current_id(1)
+
+
+def test_search_home_and_worker_share_one_matcher(tmp_path, monkeypatch):
+    calls = []
+    real = fs.iter_matches
+
+    def spy(*a, **k):
+        calls.append(a[0])
+        return real(*a, **k)
+
+    monkeypatch.setattr(fs, "iter_matches", spy)
+    (tmp_path / "match.txt").write_text("x")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert [r["name"] for r in search_home("match")] == ["match.txt"]
+    w, found, _ = _run_worker(str(tmp_path), "match")
+    w.run()
+    assert [r["name"] for _, r in found] == ["match.txt"]
+    assert calls == [str(tmp_path), str(tmp_path)]

@@ -12,6 +12,7 @@
 
 import os
 import threading
+import time
 from collections.abc import Iterator
 
 from PyQt6.QtCore import QThread, pyqtSignal
@@ -19,29 +20,51 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from .search_controller_base import SearchController
 
 
-def search_home(query: str, max_results: int = 50) -> Iterator[dict]:
-    """Yield file/folder matches under ~ (non-hidden only)."""
-    home = os.path.expanduser("~")
+MAX_DEPTH = 8
+TIME_BUDGET_SECONDS = 5.0
+
+
+def iter_matches(
+    root: str,
+    query: str,
+    max_results: int,
+    is_cancelled=lambda: False,
+    max_depth: int = MAX_DEPTH,
+    deadline: float | None = None,
+) -> Iterator[dict]:
+    """Yield non-hidden name matches under ``root`` (shared matcher)."""
     query_lower = query.lower()
     count = 0
-
-    for root, dirs, files in os.walk(home):
-        # Skip hidden directories in-place so os.walk doesn't descend into them
+    if max_results <= 0:
+        return
+    for cur, dirs, files in os.walk(root):
+        if is_cancelled():
+            return
+        if deadline is not None and time.monotonic() > deadline:
+            return
         dirs[:] = [d for d in dirs if not d.startswith(".")]
-
-        for name in dirs + files:
-            if name.startswith("."):
+        rel = os.path.relpath(cur, root)
+        depth = 0 if rel == "." else rel.count(os.sep) + 1
+        entries = dirs + files
+        if depth + 1 >= max_depth:
+            dirs.clear()
+        for name in entries:
+            if is_cancelled():
+                return
+            if deadline is not None and time.monotonic() > deadline:
+                return
+            if name.startswith(".") or query_lower not in name.lower():
                 continue
-            if query_lower in name.lower():
-                full = os.path.join(root, name)
-                yield {
-                    "name": name,
-                    "path": full,
-                    "is_dir": os.path.isdir(full),
-                }
-                count += 1
-                if count >= max_results:
-                    return
+            full = os.path.join(cur, name)
+            yield {"name": name, "path": full, "is_dir": os.path.isdir(full)}
+            count += 1
+            if count >= max_results:
+                return
+
+
+def search_home(query: str, max_results: int = 50) -> Iterator[dict]:
+    """Yield file/folder matches under ~ (non-hidden only)."""
+    yield from iter_matches(os.path.expanduser("~"), query, max_results)
 
 
 class FilesearchWorker(QThread):
@@ -72,26 +95,16 @@ class FilesearchWorker(QThread):
         return self._cancelled.is_set() or self.isInterruptionRequested()
 
     def run(self) -> None:
-        query_lower = self._query.lower()
-        count = 0
+        deadline = time.monotonic() + TIME_BUDGET_SECONDS
         try:
-            for root, dirs, files in os.walk(self._root):
-                if self._is_cancelled():
-                    return
-                dirs[:] = [d for d in dirs if not d.startswith(".")]
-                for name in dirs + files:
-                    if self._is_cancelled():
-                        return
-                    if name.startswith(".") or query_lower not in name.lower():
-                        continue
-                    full = os.path.join(root, name)
-                    self.result_found.emit(
-                        self._query_id,
-                        {"name": name, "path": full, "is_dir": os.path.isdir(full)},
-                    )
-                    count += 1
-                    if count >= self._max_results:
-                        return
+            for result in iter_matches(
+                self._root,
+                self._query,
+                self._max_results,
+                self._is_cancelled,
+                deadline=deadline,
+            ):
+                self.result_found.emit(self._query_id, result)
         finally:
             if not self._is_cancelled():
                 self.search_finished.emit(self._query_id)
@@ -132,9 +145,11 @@ class FilesearchController(SearchController):
             self.on_finished(query_id)
 
     def _start_search(self, query: str) -> QThread:
-        self._next_id += 1
-        self._active_id = self._next_id
-        worker = FilesearchWorker(query, self._next_id, self._max_results, self._root)
+        with self._lock:
+            self._next_id += 1
+            self._active_id = self._next_id
+            query_id = self._next_id
+        worker = FilesearchWorker(query, query_id, self._max_results, self._root)
         worker.result_found.connect(self._handle_result)
         worker.search_finished.connect(self._handle_finished)
         worker.start()

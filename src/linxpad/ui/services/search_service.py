@@ -95,7 +95,7 @@ class WebSearchController:
             self._cleanup_worker()
         self._worker = WebSearchWorker(self._pending)
         self._worker.results_ready.connect(self._on_results)
-        self._worker.finished.connect(self._cleanup_worker)
+        self._worker.search_done.connect(self._cleanup_worker)
         self._worker.start()
         self._thread_start_time = time.time()
         self._thread_timeout_timer.start(self.CLEANUP_TIMEOUT_MS)

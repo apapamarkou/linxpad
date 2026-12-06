@@ -34,7 +34,7 @@ class FakeWorker:
         self.requestInterruption = MagicMock()
         self.deleteLater = MagicMock()
         self.results_ready = MagicMock()
-        self.finished = MagicMock()
+        self.search_done = MagicMock()
         FakeWorker.instances.append(self)
 
     def start(self):
@@ -100,7 +100,7 @@ def test_web_results_delivered_to_callback(ctrl, fake_worker):
     w = fake_worker.instances[0]
     assert w.query == "long enough query"
     w.results_ready.connect.assert_called_once_with(ctrl._on_results)
-    w.finished.connect.assert_called_once_with(ctrl._cleanup_worker)
+    w.search_done.connect.assert_called_once_with(ctrl._cleanup_worker)
     assert ctrl._thread_timeout_timer.isActive()
 
 

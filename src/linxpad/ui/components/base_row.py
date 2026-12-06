@@ -46,12 +46,14 @@ class BaseRow(QWidget):
 
     def add_primary(self, text: str, style: str) -> QLabel:
         label = QLabel(text)
+        label.setTextFormat(Qt.TextFormat.PlainText)
         label.setStyleSheet(style)
         self._text_layout.addWidget(label)
         return label
 
     def add_secondary(self, text: str, style: str) -> QLabel:
         label = QLabel(text)
+        label.setTextFormat(Qt.TextFormat.PlainText)
         label.setStyleSheet(style)
         label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._text_layout.addWidget(label)

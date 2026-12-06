@@ -26,6 +26,7 @@ class InlineTitle(QStackedWidget):
         self._on_commit = None
 
         self._label = QLabel()
+        self._label.setTextFormat(Qt.TextFormat.PlainText)
         self._label.setStyleSheet(TITLE_LABEL)
         self._label.setCursor(Qt.CursorShape.IBeamCursor)
 

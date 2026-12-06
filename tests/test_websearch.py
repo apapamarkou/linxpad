@@ -187,7 +187,7 @@ def test_thread_timeout_noop_without_worker():
 def test_worker_cancelled_before_run_makes_no_request():
     w = WebSearchWorker("q")
     fin, res = [], []
-    w.finished.connect(lambda: fin.append(1))
+    w.search_done.connect(lambda: fin.append(1))
     w.results_ready.connect(res.append)
     w.cancel()
     with patch("linxpad.services.websearch.urlopen") as u:
@@ -247,3 +247,114 @@ def test_worker_cancelled_after_read():
     with patch("linxpad.services.websearch.urlopen", side_effect=fake_open):
         w.run()
     assert res == []
+
+
+# Feature: linxpad-review-fixes-round-2, Property 7: Web result text extraction round trip
+# Validates: Requirements 10.2, 10.3
+import html as _html_mod
+
+from hypothesis import given, settings, strategies as st
+
+_inline_tags = st.sampled_from(["b", "i", "em", "strong", "span"])
+
+
+@settings(max_examples=100)
+@given(
+    text=st.text(st.characters(blacklist_categories=("Cs",)), min_size=1).filter(
+        lambda s: s == s.strip() and s
+    ),
+    tag=_inline_tags,
+)
+def test_property_7_web_result_text_extraction_round_trip(text, tag):
+    escaped = _html_mod.escape(text)
+    wrapped = f"<{tag}>{escaped}</{tag}>"
+    html = (
+        f'<a class="result__a" href="https://example.com/p">{wrapped}</a>'
+        f'<a class="result__snippet" href="x">{wrapped}</a>'
+    )
+    results = _extract_ddg_results(html)
+    assert len(results) == 1
+    assert results[0]["title"] == text
+    assert results[0]["description"] == text
+# --- task 8.11: search_done signal, provider (Req 11.1, 11.2, 13.1-13.3) ---
+def _run_with_spy(worker, cancel_before=False):
+    from PyQt6.QtTest import QSignalSpy
+
+    spy = QSignalSpy(worker.search_done)
+    if cancel_before:
+        worker.cancel()
+    worker.start()
+    assert worker.wait(5000)
+    _app.processEvents()
+    return spy
+
+
+def test_search_done_once_on_success():
+    with patch("linxpad.services.websearch.urlopen", return_value=_Resp(HTML.encode())):
+        spy = _run_with_spy(WebSearchWorker("q"))
+    assert len(spy) == 1
+
+
+def test_search_done_once_on_error():
+    with patch("linxpad.services.websearch.urlopen", side_effect=OSError("boom")):
+        w = WebSearchWorker("q")
+        got = []
+        w.results_ready.connect(got.append)
+        spy = _run_with_spy(w)
+    assert len(spy) == 1
+    assert got == [[]]
+
+
+def test_search_done_once_on_early_cancel():
+    with patch("linxpad.services.websearch.urlopen") as uo:
+        spy = _run_with_spy(WebSearchWorker("q"), cancel_before=True)
+        uo.assert_not_called()
+    assert len(spy) == 1
+
+
+def test_search_done_once_on_cancel_during_read():
+    w = WebSearchWorker("q")
+    resp = MagicMock()
+
+    def read(_n):
+        w.cancel()
+        return b"data"
+
+    resp.read.side_effect = read
+    cm = MagicMock()
+    cm.__enter__.return_value = resp
+    got = []
+    w.results_ready.connect(got.append)
+    with patch("linxpad.services.websearch.urlopen", return_value=cm):
+        spy = _run_with_spy(w)
+    assert len(spy) == 1
+    assert got == []
+
+
+def test_finished_not_redefined_on_worker():
+    from PyQt6.QtCore import QThread
+
+    assert "finished" not in WebSearchWorker.__dict__
+    assert WebSearchWorker.finished is QThread.finished
+
+
+def test_worker_uses_shared_provider_url():
+    from linxpad.services.web_provider import HTML_SEARCH_URL
+
+    with patch("linxpad.services.websearch.urlopen", return_value=_Resp(b"")) as uo:
+        w = WebSearchWorker("a b")
+        w.run()
+    assert uo.call_args[0][0].full_url == HTML_SEARCH_URL.format(query="a+b")
+
+
+def test_settings_help_text_names_provider(tmp_path):
+    from PyQt6.QtWidgets import QApplication, QLabel
+
+    from linxpad.services.web_provider import PROVIDER_NAME
+    from linxpad.services.settings import UISettings
+    from linxpad.ui.settings_view import SettingsView
+
+    QApplication.instance() or QApplication([])
+    view = SettingsView(UISettings(str(tmp_path / "s.conf")))
+    assert any(PROVIDER_NAME in lb.text() for lb in view.findChildren(QLabel))
+    view.deleteLater()

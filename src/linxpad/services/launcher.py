@@ -1,20 +1,13 @@
 """Unified application launcher using gtk-launch."""
 
 import logging
-import os
 import shutil
 import subprocess
 import threading
 
+from .host_process import host_env
+
 logger = logging.getLogger(__name__)
-
-
-def _host_env() -> dict[str, str]:
-    """Environment for host binaries (strip AppImage LD_LIBRARY_PATH)."""
-    env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
-    if "APPDIR" in os.environ:
-        env["PATH"] = os.environ.get("PATH_ORIG") or os.environ.get("PATH", "")
-    return env
 
 
 class ApplicationLauncher:
@@ -40,7 +33,7 @@ class ApplicationLauncher:
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.PIPE,
                 start_new_session=True,
-                env=_host_env(),
+                env=host_env(),
             )
 
             try:
