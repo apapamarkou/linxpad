@@ -65,7 +65,5 @@ def test_file_search_bounds_and_correctness(tree, query, max_results, max_depth)
             assert query.lower() in r["name"].lower()
             assert not r["name"].startswith(".")
             assert len(parts) <= max_depth
-        full = {
-            r["path"] for r in iter_matches(root, query, 10**6, max_depth=max_depth)
-        }
+        full = {r["path"] for r in iter_matches(root, query, 10**6, max_depth=max_depth)}
         assert full == _reference(root, query, max_depth)

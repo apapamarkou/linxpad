@@ -131,8 +131,8 @@ class LauncherState:
                 changed = True
 
         for i, info in enumerate(found):
-            app_id = matched.get(i)
-            if app_id in self.apps and self.update_app(app_id, info):
+            matched_id = matched.get(i)
+            if matched_id in self.apps and self.update_app(matched_id, info):
                 changed = True
 
         for app in self.apps.values():
@@ -259,8 +259,8 @@ class LauncherState:
             return None
 
         if not app.folder_id:
-            for fid, folder in self.folders.items():
-                if app_id in folder.app_ids:
+            for fid, f in self.folders.items():
+                if app_id in f.app_ids:
                     app.folder_id = fid
                     break
 
@@ -425,7 +425,7 @@ class LauncherState:
 
     def _page_items(self, page: int) -> list:
         """All main-view objects (Application or Folder) on the given page, sorted."""
-        result = []
+        result: list[Application | Folder] = []
         for a in self.apps.values():
             if a.folder_id is None and a.sort_id // self._page_size == page:
                 result.append(a)

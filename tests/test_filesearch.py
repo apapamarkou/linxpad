@@ -264,6 +264,8 @@ def test_controller_cancel_stops_worker():
         c.cancel()
         assert c._worker_thread is None
         assert not worker.isRunning()
+
+
 # --- task 8.11: time budget, lock, shared matcher (Req 12.1, 12.3, 12.4) ---
 def test_time_budget_stops_walk_with_patched_clock(tmp_path):
     for i in range(5):

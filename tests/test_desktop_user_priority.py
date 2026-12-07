@@ -48,7 +48,9 @@ def test_user_desktop_file_overrides_system(app_id, user_name, system_name, extr
             with open(os.path.join(system_dir, f"{other}.desktop"), "w", encoding="utf-8") as f:
                 f.write(_entry(f"Sys-{other}", other))
 
-        with patch("linxpad.services.desktop.application_dirs", return_value=[user_dir, system_dir]):
+        with patch(
+            "linxpad.services.desktop.application_dirs", return_value=[user_dir, system_dir]
+        ):
             results = DesktopScanner(IconResolver()).scan()
 
         matching = [r for r in results if r["exec"] == fname]

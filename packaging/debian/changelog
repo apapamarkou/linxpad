@@ -1,3 +1,14 @@
+linxpad (1.6.0) unstable; urgency=medium
+  * File search now runs on a worker thread with cancellation and skips hidden files.
+  * Application discovery follows XDG directory priority and Hidden/OnlyShowIn/
+    NotShowIn/TryExec rules, and uses localized names.
+  * Applications are identified by desktop file ID so launch identity is stable.
+  * Corrupt configuration files are preserved; save failures are reported.
+  * Added icon theme detection for GNOME, MATE, Cinnamon, XFCE and KDE, and a
+    three-level icon cache.
+  * Child processes start detached with the host environment.
+  * Depends on libgtk-3-bin; corrected maintainer address.
+ -- Andrianos Papamarkou <papamarkoua@gmail.com>  Mon, 07 Dec 2026 00:00:00 +0000
 linxpad (1.5.0) unstable; urgency=medium
 
   * Added detect_icon_theme() to auto-detect the user's icon theme from KDE,

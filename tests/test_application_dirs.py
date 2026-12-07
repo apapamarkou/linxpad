@@ -51,7 +51,11 @@ def test_application_dirs_invariants(data_home, data_dirs):
     assert all(os.path.isabs(p) for p in result)
     assert len(result) == len(set(result))
 
-    base = data_home if data_home and os.path.isabs(data_home) else os.path.join(home, ".local", "share")
+    base = (
+        data_home
+        if data_home and os.path.isabs(data_home)
+        else os.path.join(home, ".local", "share")
+    )
     first = os.path.join(base, "applications")
     assert result[0] == first
 
@@ -69,7 +73,7 @@ def test_application_dirs_invariants(data_home, data_dirs):
         assert e in result
     # Flatpak/Snap dirs not already listed come after all XDG entries
     new_extras = [e for e in extras if e not in expected_mid]
-    assert result[len(expected_mid):] == new_extras
+    assert result[len(expected_mid) :] == new_extras
 
 
 def test_scanner_calls_application_dirs():
@@ -79,8 +83,9 @@ def test_scanner_calls_application_dirs():
 
 
 def test_watcher_calls_application_dirs():
-    with patch.object(desktop_watcher, "application_dirs", return_value=[]) as m, patch.object(
-        desktop_watcher, "Observer"
+    with (
+        patch.object(desktop_watcher, "application_dirs", return_value=[]) as m,
+        patch.object(desktop_watcher, "Observer"),
     ):
         w = desktop_watcher.DesktopWatcher(lambda: None)
         w.start()

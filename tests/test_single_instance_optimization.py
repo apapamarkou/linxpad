@@ -135,7 +135,7 @@ def test_on_connection_timeout_does_not_hang_or_raise():
 def test_bind_failure_fails_secure(tmp_path, caplog):
     import pytest
 
-    path = str(tmp_path / "missing" / "linxpad.sock")
+    path = str(tmp_path / ("d" * 120) / "linxpad.sock")
     with patch.object(si_mod, "_SOCKET_PATH", path), caplog.at_level("ERROR"):
         with pytest.raises(si_mod.SingleInstanceError):
             SingleInstance().is_primary()

@@ -41,12 +41,14 @@ The requirements are automatically handled by the installers.
 Download the latest `linxpad-VERSION-linux.tar.gz` from the [Releases](https://github.com/apapamarkou/linxpad/releases) page, extract it, and run the installer:
 
 ```bash
-tar -xzf linxpad-1.5.0-linux.tar.gz
-cd linxpad-1.5.0-linux
+tar -xzf linxpad-1.6.0-linux.tar.gz
+cd linxpad-1.6.0-linux
 ./install
 ```
 
 The installer detects your distribution, installs any missing dependencies, and sets up the application and desktop entry automatically. Pass `--non-interactive` to skip all prompts.
+
+On distributions whose Python is externally managed (PEP 668), the installer does not pass `--break-system-packages` to pip unless you agree. Interactively it asks `[y/N]`; with `--non-interactive` it prints instructions and exits with status 1. Pass `--break-system-packages` to allow it without a prompt.
 
 ### Packages
 

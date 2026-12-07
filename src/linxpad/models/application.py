@@ -13,7 +13,18 @@
 from dataclasses import dataclass, field
 
 _KNOWN_KEYS = frozenset(
-    {"id", "name", "exec", "icon", "icon_name", "folderId", "sortId", "scan_counter", "comment", "desktop_id"}
+    {
+        "id",
+        "name",
+        "exec",
+        "icon",
+        "icon_name",
+        "folderId",
+        "sortId",
+        "scan_counter",
+        "comment",
+        "desktop_id",
+    }
 )
 
 

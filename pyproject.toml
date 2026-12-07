@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "linxpad"
-version = "1.5.0"
+version = "1.6.0"
 description = "A macOS-style fullscreen application launcher for Linux (X11 + Wayland)"
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
@@ -60,6 +60,33 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP"]
 ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = false
+
+# PyQt6 stubs: pyqtSignal(...) is flagged for a missing "arguments" kwarg (stub quirk, signals work at runtime).
+[[tool.mypy.overrides]]
+module = ["linxpad.core.scanner_worker", "linxpad.services.websearch", "linxpad.services.filesearch", "linxpad.utils.single_instance"]
+disable_error_code = ["call-arg", "union-attr"]
+
+# PyQt6 stubs declare many Qt getters as Optional (parent(), screen(), layout items, pixmaps), flagged as union-attr/arg-type/call-overload/call-arg;
+# Qt guarantees non-None here. Also: paint/wheelEvent overrides narrow Optional arguments (override); Qt-icon locals and drag payload lists
+# are inference limits (var-annotated, operator); QObject mixin filters pass a parent (arg-type); grid_view assigns an Optional scene (assignment).
+[[tool.mypy.overrides]]
+module = ["linxpad.ui.*"]
+disable_error_code = ["call-arg", "union-attr", "arg-type", "call-overload", "override", "assignment", "var-annotated", "operator"]
+
+# watchdog's Observer is a runtime-selected alias, not a static type.
+[[tool.mypy.overrides]]
+module = ["linxpad.services.desktop_watcher"]
+disable_error_code = ["valid-type"]
+
+# Config loader assigns Application|Folder via a shared section loop keyed by type at runtime.
+[[tool.mypy.overrides]]
+module = ["linxpad.services.config"]
+disable_error_code = ["assignment"]
 
 [tool.black]
 line-length = 100

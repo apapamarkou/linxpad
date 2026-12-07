@@ -13,7 +13,7 @@
 # https://apapamarkou.github.io/linxpad/
  
 # LinxPad installer — works from git clone or binary tarball.
-# Usage: ./install [--non-interactive] [--global]
+# Usage: ./install [--non-interactive] [--global] [--break-system-packages] [--help]
 set -euo pipefail
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -28,6 +28,19 @@ die()   { echo -e "${RED}✗${NC} $*" >&2; exit 1; }
 
 NON_INTERACTIVE=0
 GLOBAL=0
+BREAK_SYSTEM=0
+usage() {
+    cat <<'USAGE'
+Usage: ./install [OPTIONS]
+
+Options:
+  --non-interactive        Skip all prompts (fails if pip needs --break-system-packages)
+  --global                 Install system-wide (uses sudo)
+  --break-system-packages  Allow pip to modify an externally managed Python
+                           (PEP 668) without asking
+  -h, --help               Show this help
+USAGE
+}
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --non-interactive)
@@ -37,6 +50,14 @@ while [[ $# -gt 0 ]]; do
         --global)
             GLOBAL=1
             shift
+            ;;
+        --break-system-packages)
+            BREAK_SYSTEM=1
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
             ;;
         *)
             die "Unknown option: $1"
@@ -222,7 +243,24 @@ if (pathlib.Path(sysconfig.get_path('stdlib')) / 'EXTERNALLY-MANAGED').exists():
     raise SystemExit(0)
 raise SystemExit(1)
 " 2>/dev/null; then
-    PIP_INSTALL_ARGS+=(--break-system-packages)
+    if [[ $BREAK_SYSTEM -eq 1 ]]; then
+        PIP_INSTALL_ARGS+=(--break-system-packages)
+    elif [[ $NON_INTERACTIVE -eq 1 ]]; then
+        {
+            echo "Error: this Python is externally managed (PEP 668)."
+            echo "Re-run with --break-system-packages to allow pip to install anyway:"
+            echo "    ./install --non-interactive --break-system-packages"
+        } >&2
+        exit 1
+    else
+        warn "This Python is externally managed (PEP 668); pip may modify system packages."
+        read -r -p "Pass --break-system-packages to pip? [y/N] " BSP_ANS
+        if [[ "$BSP_ANS" =~ ^([Yy]|[Yy][Ee][Ss])$ ]]; then
+            PIP_INSTALL_ARGS+=(--break-system-packages)
+        else
+            die "Aborted. Re-run with --break-system-packages to allow it."
+        fi
+    fi
 fi
 
 if [[ "$MODE" == "tarball" ]]; then

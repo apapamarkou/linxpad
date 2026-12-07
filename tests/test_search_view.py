@@ -371,6 +371,8 @@ def test_web_result_non_web_url_not_opened(view, hidden, opened):
     view._make_url_opener("file:///etc/passwd")()
     assert opened == []
     assert hidden == []
+
+
 # --- task 8.11: plain text and provider on search rows (Req 10.1, 13.2) ---
 def test_search_rows_use_plain_text_format(qapp):
     from PyQt6.QtCore import Qt

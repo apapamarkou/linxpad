@@ -22,18 +22,23 @@ linxpad/
 │   │
 │   ├── services/                    # I/O and system integration
 │   │   ├── config.py                # Reads/writes ~/.config/linxpad/apps.json
-│   │   ├── settings.py              # Reads/writes ~/.config/linxpad/settings.conf
+│   │   ├── settings.py              # UI settings (grid dimensions, font, transparency), stored in ~/.config/linxpad/settings.conf
 │   │   ├── desktop.py               # Scans /usr/share/applications for .desktop files
 │   │   ├── desktop_watcher.py       # watchdog-based filesystem watcher for live reload
 │   │   ├── icons.py                 # Resolves icon names to QIcon instances
+│   │   ├── icon_theme_detector.py   # Detects the system icon theme for the current desktop
 │   │   ├── filesearch.py            # File search backend
-│   │   ├── websearch.py             # Web search URL builder
-│   │   └── settings.py              # UI settings (grid dimensions, font, transparency)
+│   │   ├── launcher.py              # Launches applications by desktop file ID via gtk-launch
+│   │   ├── websearch.py             # Web result scraper and worker
+│   │   ├── web_provider.py          # Web search provider constants (name, search URLs)
+│   │   ├── search_controller_base.py  # Thread-safe base class for search controllers
+│   │   └── host_process.py          # Host env and detached process spawning
 │   │
 │   ├── ui/                          # All Qt UI code
 │   │   ├── window.py                # Main launcher window (QMainWindow)
 │   │   ├── theme.py                 # Colour palette and stylesheet constants
 │   │   ├── settings_view.py         # Settings panel widget
+│   │   ├── event_filters.py         # Reusable QObject event filters (mouse press, resize)
 │   │   │
 │   │   ├── graphics/                # QGraphicsScene/QGraphicsView layer
 │   │   │   ├── grid_view.py         # QGraphicsView — the main icon grid
@@ -58,6 +63,7 @@ linxpad/
 │   │       └── search_service.py    # Aggregates app, file, and web search results
 │   │
 │   ├── utils/
+│   │   ├── migration.py             # State file migration for backward compatibility
 │   │   └── single_instance.py       # Unix socket-based single-instance + IPC
 │   │
 │   └── icons/                       # Bundled application icons

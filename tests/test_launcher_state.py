@@ -569,9 +569,7 @@ def test_property_4_scan_identity_and_idempotence(ids, names, execs):
 
 def test_legacy_name_exec_match_applies_when_desktop_id_is_none():
     state = make_state(apps={"old": _app("old", 0)})
-    state.apply_scan_results(
-        [{"id": "new.desktop", "name": "old", "exec": "old.desktop"}]
-    )
+    state.apply_scan_results([{"id": "new.desktop", "name": "old", "exec": "old.desktop"}])
     assert list(state.apps) == ["old"]
     assert state.apps["old"].desktop_id == "new.desktop"
 
@@ -580,9 +578,7 @@ def test_legacy_name_exec_match_skipped_when_desktop_id_set():
     existing = _app("old", 0)
     existing.desktop_id = "old.desktop"
     state = make_state(apps={"old": existing})
-    state.apply_scan_results(
-        [{"id": "other.desktop", "name": "old", "exec": "old.desktop"}]
-    )
+    state.apply_scan_results([{"id": "other.desktop", "name": "old", "exec": "old.desktop"}])
     assert "other.desktop" in state.apps
     assert state.apps["old"].desktop_id == "old.desktop"
     assert state.apps["old"].scan_counter == 1

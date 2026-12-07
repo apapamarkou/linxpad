@@ -419,7 +419,9 @@ def test_backup_copy_failure_blocks_save(tmp_path, monkeypatch):
 
     cfg = tmp_path / "apps.json"
     cfg.write_text("not json")
-    monkeypatch.setattr(config_mod.shutil, "copy2", lambda *a, **k: (_ for _ in ()).throw(OSError("nope")))
+    monkeypatch.setattr(
+        config_mod.shutil, "copy2", lambda *a, **k: (_ for _ in ()).throw(OSError("nope"))
+    )
     svc = ConfigService(str(cfg))
     assert svc.load() == ({}, {})
     assert svc.corrupt_backup_path is None
@@ -446,7 +448,9 @@ def test_save_return_values_and_error_state(tmp_path, monkeypatch):
     svc = ConfigService(str(tmp_path / "apps.json"))
     assert svc.save({}, {}) is True
     assert svc.last_save_error is None
-    monkeypatch.setattr("linxpad.services.config.os.replace", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    monkeypatch.setattr(
+        "linxpad.services.config.os.replace", lambda *a: (_ for _ in ()).throw(OSError("disk full"))
+    )
     assert svc.save({}, {}) is False
     assert "disk full" in svc.last_save_error
     monkeypatch.undo()

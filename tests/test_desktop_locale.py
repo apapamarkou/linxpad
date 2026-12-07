@@ -81,7 +81,7 @@ def _case(draw):
     keys = list(reference_keys(locale))
     # Bias key candidates toward ones the locale could match
     pool = st.sampled_from(keys) if keys else _lang
-    key_st = st.one_of(pool, _lang, _lang.flatmap(lambda l: _country.map(lambda c: f"{l}_{c}")))
+    key_st = st.one_of(pool, _lang, _lang.flatmap(lambda lg: _country.map(lambda c: f"{lg}_{c}")))
     names = draw(st.dictionaries(key_st, _value, max_size=5))
     return env, names, draw(_value)
 

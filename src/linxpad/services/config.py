@@ -14,7 +14,7 @@ import json
 import logging
 import os
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from ..models import Application, Folder
 from ..utils.migration import STATE_VERSION, CorruptStateError, migrate_state
@@ -42,7 +42,7 @@ class ConfigService:
         return self._last_migration_error
 
     def _preserve_corrupt(self) -> None:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         dest = f"{self.config_file}.corrupt-{stamp}"
         try:
             shutil.copy2(self.config_file, dest)

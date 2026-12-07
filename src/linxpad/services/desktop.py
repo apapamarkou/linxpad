@@ -18,6 +18,7 @@ from .icons import IconResolver
 
 logger = logging.getLogger(__name__)
 
+
 def application_dirs(environ=os.environ) -> list[str]:
     """Return application directories in XDG priority order, without duplicates."""
     home = os.path.expanduser("~")

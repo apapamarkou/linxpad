@@ -3,6 +3,7 @@
 Validates: Requirements 13.7
 """
 
+import html as _html_mod
 import io
 import os
 import time
@@ -11,6 +12,8 @@ from unittest.mock import MagicMock, patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 from PyQt6.QtCore import QCoreApplication
 
 from linxpad.services.websearch import WebSearchWorker, _extract_ddg_results
@@ -251,9 +254,6 @@ def test_worker_cancelled_after_read():
 
 # Feature: linxpad-review-fixes-round-2, Property 7: Web result text extraction round trip
 # Validates: Requirements 10.2, 10.3
-import html as _html_mod
-
-from hypothesis import given, settings, strategies as st
 
 _inline_tags = st.sampled_from(["b", "i", "em", "strong", "span"])
 
@@ -276,6 +276,8 @@ def test_property_7_web_result_text_extraction_round_trip(text, tag):
     assert len(results) == 1
     assert results[0]["title"] == text
     assert results[0]["description"] == text
+
+
 # --- task 8.11: search_done signal, provider (Req 11.1, 11.2, 13.1-13.3) ---
 def _run_with_spy(worker, cancel_before=False):
     from PyQt6.QtTest import QSignalSpy
@@ -350,8 +352,8 @@ def test_worker_uses_shared_provider_url():
 def test_settings_help_text_names_provider(tmp_path):
     from PyQt6.QtWidgets import QApplication, QLabel
 
-    from linxpad.services.web_provider import PROVIDER_NAME
     from linxpad.services.settings import UISettings
+    from linxpad.services.web_provider import PROVIDER_NAME
     from linxpad.ui.settings_view import SettingsView
 
     QApplication.instance() or QApplication([])

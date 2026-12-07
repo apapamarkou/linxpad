@@ -1,5 +1,5 @@
 Name:           linxpad
-Version:        1.5.0
+Version:        1.6.0
 Release:        1%{?dist}
 Summary:        A macOS-style fullscreen application launcher for Linux
 
@@ -55,6 +55,14 @@ gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor &>/dev/null || :
 %{_datadir}/applications/linxpad.desktop
 
 %changelog
+* Mon Dec 07 2026 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.6.0
+- File search runs on a worker thread with cancellation and skips hidden files
+- Application discovery follows XDG directory priority and Hidden/OnlyShowIn/NotShowIn/TryExec rules, with localized names
+- Applications are identified by desktop file ID so launch identity is stable
+- Corrupt configuration files are preserved and save failures are reported
+- Added icon theme detection for GNOME, MATE, Cinnamon, XFCE and KDE, and a three-level icon cache
+- Child processes start detached with the host environment
+- Requires gtk3; linxpad-glow.png is no longer a %%ghost file
 * Thu Nov 19 2026 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.5.0
 - Added detect_icon_theme() to detect the user's icon theme from KDE, XFCE, LXDE/LXQt, and GNOME/Cinnamon
 - Added set_icon_theme() helper calling QIcon.setThemeName() at startup

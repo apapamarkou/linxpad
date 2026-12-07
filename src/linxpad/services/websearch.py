@@ -35,7 +35,7 @@ _HEADERS = {
 
 def _extract_ddg_results(html: str, max_results: int = 15) -> list[dict]:
     """Parse DuckDuckGo HTML search results."""
-    results = []
+    results: list[dict] = []
 
     # DDG wraps each result in <div class="result ..."> or <div class="web-result ...">
     # The result link is in <a class="result__a" href="...">

@@ -39,7 +39,7 @@ tar -xzf /tmp/linxpad.tar.gz -C /tmp/linxpad-test --strip-components=1
 
 # Run installer non-interactively
 cd /tmp/linxpad-test
-bash install --non-interactive
+bash install --non-interactive --break-system-packages
 
 # Verify
 echo "→ Verifying installation"

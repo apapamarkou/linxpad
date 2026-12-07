@@ -156,7 +156,9 @@ class TestDesktopWatcherIntegration:
         watcher = DesktopWatcher(on_changed=lambda: calls.append(time.monotonic()))
 
         with (
-            patch("linxpad.services.desktop_watcher.application_dirs", return_value=[str(tmp_path)]),
+            patch(
+                "linxpad.services.desktop_watcher.application_dirs", return_value=[str(tmp_path)]
+            ),
             patch("linxpad.services.desktop_watcher._DEBOUNCE_SECONDS", debounce),
         ):
             watcher.start()
@@ -167,7 +169,9 @@ class TestDesktopWatcherIntegration:
 
                 def burst(action, expected):
                     action()
-                    assert _wait_for(lambda: len(calls) >= expected), f"no callback for burst {expected}"
+                    assert _wait_for(
+                        lambda: len(calls) >= expected
+                    ), f"no callback for burst {expected}"
                     time.sleep(debounce * 3)  # a second callback would arrive here
                     assert len(calls) == expected
 

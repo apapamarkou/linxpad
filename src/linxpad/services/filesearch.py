@@ -13,12 +13,11 @@
 import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from .search_controller_base import SearchController
-
 
 MAX_DEPTH = 8
 TIME_BUDGET_SECONDS = 5.0
@@ -119,8 +118,8 @@ class FilesearchController(SearchController):
         self._root = root
         self._next_id = 0
         self._active_id: int | None = None
-        self.on_result = None  # callable(query_id, dict)
-        self.on_finished = None  # callable(query_id)
+        self.on_result: Callable[[int, dict], None] | None = None
+        self.on_finished: Callable[[int], None] | None = None
 
     @property
     def current_id(self) -> int:
@@ -157,5 +156,5 @@ class FilesearchController(SearchController):
 
     def _cleanup_worker(self) -> None:
         if self._worker_thread is not None:
-            self._worker_thread.cancel()
+            self._worker_thread.cancel()  # type: ignore[attr-defined]  # worker is a FileSearchWorker
         super()._cleanup_worker()

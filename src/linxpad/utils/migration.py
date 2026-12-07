@@ -51,9 +51,7 @@ def migrate_state(config_file: str) -> dict | None:
         raise CorruptStateError(f"Failed to read config file: {e}") from e
 
     if not isinstance(state, dict):
-        raise CorruptStateError(
-            f"Config file is not a JSON object (got {type(state).__name__})"
-        )
+        raise CorruptStateError(f"Config file is not a JSON object (got {type(state).__name__})")
 
     current_version = state.get("version", 1)
 
