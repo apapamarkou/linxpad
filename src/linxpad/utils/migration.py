@@ -19,7 +19,7 @@ import shutil
 
 logger = logging.getLogger(__name__)
 
-STATE_VERSION = 2
+STATE_VERSION = 3
 
 
 class MigrationError(Exception):
@@ -68,7 +68,9 @@ def migrate_state(config_file: str) -> dict | None:
         raise MigrationError(f"Failed to create backup: {e}") from e
 
     try:
-        state = _migrate_v1_to_v2(state)
+        if current_version < 2:
+            state = _migrate_v1_to_v2(state)
+        state = _migrate_v2_to_v3(state)
         state["version"] = STATE_VERSION
 
         tmp_file = config_file + ".tmp"
@@ -108,5 +110,83 @@ def _migrate_v1_to_v2(state: dict) -> dict:
     for app_id, app_data in apps.items():
         if "scan_counter" not in app_data:
             app_data["scan_counter"] = 0
+
+    return state
+
+
+def migrate_v2_to_v3(state: dict) -> dict:
+    """Public entry point for v2→v3 migration (remove scan-duplicate entries)."""
+    return _migrate_v2_to_v3(state)
+
+
+def _is_uuid(s: str) -> bool:
+    """Return True if *s* looks like a UUID (8-4-4-4-12 hex)."""
+    import re
+    return bool(re.fullmatch(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+        s, re.IGNORECASE,
+    ))
+
+
+def _migrate_v2_to_v3(state: dict) -> dict:
+    """Remove spurious duplicate application entries created by the 1.3→1.4+ scan.
+
+    After the v1→v2 migration the first scan would create a second entry for
+    every app whose existing id was a UUID, keying the new entry by the
+    desktop-file stem (e.g. ``"PrismLauncher-Linux-x86_64"``).  Both entries
+    share the same ``exec`` value.  The stem-keyed entry is the duplicate;
+    the UUID-keyed entry is authoritative (it carries the user's folder and
+    sort position).
+
+    Strategy:
+    1. Build a map of exec → list[uuid_key] for all UUID-keyed apps.
+    2. For every non-UUID-keyed app, if its exec matches a UUID-keyed app:
+       - Copy ``icon``/``icon_name`` to the UUID entry if it lacks them.
+       - Delete the non-UUID entry.
+    3. Also set ``desktop_id`` on the UUID entry to the stem id so future
+       scans match correctly without creating another duplicate.
+    """
+    apps: dict = state.get("applications", {})
+
+    # exec → [uuid_key, ...]
+    exec_to_uuid: dict[str, list[str]] = {}
+    for key, data in apps.items():
+        if _is_uuid(key):
+            exec_val = data.get("exec") if isinstance(data, dict) else None
+            if exec_val:
+                exec_to_uuid.setdefault(exec_val, []).append(key)
+
+    to_delete: list[str] = []
+    for key, data in apps.items():
+        if _is_uuid(key) or not isinstance(data, dict):
+            continue
+        exec_val = data.get("exec")
+        if not exec_val:
+            continue
+        uuid_keys = exec_to_uuid.get(exec_val, [])
+        if not uuid_keys:
+            continue
+        # Pick the UUID entry with the lowest sort_id (most likely the original)
+        uuid_key = min(uuid_keys, key=lambda k: apps[k].get("sortId", 0))
+        uuid_entry = apps[uuid_key]
+        # Backfill icon data if the UUID entry is missing it
+        if not uuid_entry.get("icon") and data.get("icon"):
+            uuid_entry["icon"] = data["icon"]
+        if not uuid_entry.get("icon_name") and data.get("icon_name"):
+            uuid_entry["icon_name"] = data["icon_name"]
+        # Record desktop_id so future scans won't miss
+        if not uuid_entry.get("desktop_id"):
+            uuid_entry["desktop_id"] = key  # stem id IS the desktop_id
+        to_delete.append(key)
+        logger.info("v2→v3 migration: removed duplicate entry %r (kept %r)", key, uuid_key)
+
+    for key in to_delete:
+        del apps[key]
+
+    # Also clean up any folder app_id lists that reference the deleted stems
+    for folder in state.get("folders", {}).values():
+        app_ids = folder.get("app_ids") or folder.get("appIds") or []
+        folder_key = "app_ids" if "app_ids" in folder else "appIds"
+        folder[folder_key] = [aid for aid in app_ids if aid not in to_delete]
 
     return state

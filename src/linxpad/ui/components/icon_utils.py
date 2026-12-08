@@ -14,11 +14,33 @@
 
 import os
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QRectF
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PyQt6.QtSvg import QSvgRenderer
 
 
 def make_pixmap(path: str, size: int) -> QPixmap:
+    if path.lower().endswith((".svg", ".svgz")):
+        renderer = QSvgRenderer(path)
+        if renderer.isValid():
+            pix = QPixmap(size, size)
+            pix.fill(Qt.GlobalColor.transparent)
+            p = QPainter(pix)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            vp = renderer.viewBoxF()
+            if vp.isNull() or vp.width() == 0:
+                renderer.render(p, QRectF(0, 0, size, size))
+            else:
+                aspect = vp.width() / vp.height()
+                if aspect >= 1.0:
+                    w, h = size, size / aspect
+                else:
+                    w, h = size * aspect, size
+                x = (size - w) / 2
+                y = (size - h) / 2
+                renderer.render(p, QRectF(x, y, w, h))
+            p.end()
+            return pix
     return QPixmap(path).scaled(
         size,
         size,

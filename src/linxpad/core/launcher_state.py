@@ -65,10 +65,16 @@ class LauncherState:
     def apply_scan_results(self, found: list[dict]) -> bool:
         """Merge scan results into current state. Returns True if changed."""
         managed_keys: dict[tuple, list[str]] = {}
+        exec_keys: dict[str, list[str]] = {}
         for k, a in self.apps.items():
             managed_keys.setdefault((a.name, a.exec), []).append(k)
-        # Resolve each scan result to an existing app id: by id first, then legacy
-        # (name, exec) only for apps without a desktop_id.
+            if a.exec:
+                exec_keys.setdefault(a.exec, []).append(k)
+        # Resolve each scan result to an existing app id:
+        # 1. By id (desktop_id match).
+        # 2. By (name, exec) for apps without a desktop_id (legacy match).
+        # 3. By exec alone for apps without a desktop_id (catches renamed apps
+        #    or cases where the stored name differs slightly).
         matched: dict[int, str] = {}
         claimed: set[str] = set()
         for i, info in enumerate(found):
@@ -79,6 +85,17 @@ class LauncherState:
             if i in matched:
                 continue
             for cand in managed_keys.get((info["name"], info["exec"]), []):
+                if cand not in claimed and self.apps[cand].desktop_id is None:
+                    matched[i] = cand
+                    claimed.add(cand)
+                    break
+        for i, info in enumerate(found):
+            if i in matched:
+                continue
+            exec_val = info.get("exec")
+            if not exec_val:
+                continue
+            for cand in exec_keys.get(exec_val, []):
                 if cand not in claimed and self.apps[cand].desktop_id is None:
                     matched[i] = cand
                     claimed.add(cand)

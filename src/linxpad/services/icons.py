@@ -141,8 +141,9 @@ class IconResolver:
 
     def get_pixmap(self, icon_path: str, size: int):
         """Return a cached QPixmap scaled to ``size`` for ``icon_path`` (None if unloadable)."""
-        from PyQt6.QtCore import Qt
-        from PyQt6.QtGui import QPixmap
+        from PyQt6.QtCore import Qt, QRectF
+        from PyQt6.QtGui import QPainter, QPixmap
+        from PyQt6.QtSvg import QSvgRenderer
 
         key = (icon_path, size)
         if key in self._pixmap_cache:
@@ -151,15 +152,37 @@ class IconResolver:
             return self._pixmap_cache[key]
 
         self._record(hit=False)
-        pixmap = QPixmap(icon_path)
-        if pixmap.isNull():
-            return None
-        pixmap = pixmap.scaled(
-            size,
-            size,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
+        if icon_path.lower().endswith((".svg", ".svgz")):
+            renderer = QSvgRenderer(icon_path)
+            if not renderer.isValid():
+                return None
+            pixmap = QPixmap(size, size)
+            pixmap.fill(Qt.GlobalColor.transparent)
+            p = QPainter(pixmap)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            vp = renderer.viewBoxF()
+            if vp.isNull() or vp.width() == 0:
+                renderer.render(p, QRectF(0, 0, size, size))
+            else:
+                aspect = vp.width() / vp.height()
+                if aspect >= 1.0:
+                    w, h = size, size / aspect
+                else:
+                    w, h = size * aspect, size
+                x = (size - w) / 2
+                y = (size - h) / 2
+                renderer.render(p, QRectF(x, y, w, h))
+            p.end()
+        else:
+            pixmap = QPixmap(icon_path)
+            if pixmap.isNull():
+                return None
+            pixmap = pixmap.scaled(
+                size,
+                size,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
         nbytes = pixmap.width() * pixmap.height() * 4
         self._evict_if_needed(nbytes)
         self._pixmap_cache[key] = pixmap
