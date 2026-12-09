@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: linxpad
 Architecture: all
-Depends: ${misc:Depends}, python3 (>= 3.11), python3-pyqt6 (>= 6.4), python3-watchdog (>= 3.0), libgtk-3-bin
+Depends: ${misc:Depends}, python3 (>= 3.11), python3-pyqt6 (>= 6.4), python3-pyqt6.qtsvg, python3-watchdog (>= 3.0), libgtk-3-bin
 Description: macOS-style fullscreen application launcher for Linux
  LinxPad is a fullscreen application launcher for Linux supporting both
  X11 and Wayland. It provides a grid of application icons with folder

@@ -41,7 +41,10 @@ docker run --rm \
         # Patch spec to install from pre-built wheel instead of building from source
         sed -i 's|python3 -m pip install --no-build-isolation --prefix=%{buildroot}%{_prefix} .|pip3 install --no-deps --prefix=%{buildroot}%{_prefix} /wheels/linxpad-*.whl|' \$RPMBUILD/SPECS/linxpad.spec
         sed -i 's|python3 -m pip install --no-build-isolation --root=%{buildroot} --prefix=%{_prefix} .|pip3 install --no-deps --root=%{buildroot} --prefix=%{_prefix} /wheels/linxpad-*.whl|' \$RPMBUILD/SPECS/linxpad.spec
-        sed -i 's|Requires:.*python3-pyqt6.*|Requires:       python3-qt6 >= 6.4|' \$RPMBUILD/SPECS/linxpad.spec
+        sed -i \
+            -e 's|Requires:       python3-pyqt6 >= 6.4|Requires:       python3-qt6 >= 6.4|' \
+            -e 's|Requires:       python3-pyqt6-qtsvg|Requires:       python3-qt6-svg|' \
+            \$RPMBUILD/SPECS/linxpad.spec
         rpmbuild -ba \
             --define '_topdir '\$RPMBUILD \
             --define 'dist .opensuse${SUSE_VER}' \

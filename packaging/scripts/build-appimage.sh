@@ -65,6 +65,7 @@ python3 -m pip download PyQt6 PyQt6-sip PyQt6-Qt6 watchdog -d "$WHEEL_DIR" -q
 APPIMG_META="$(mktemp -d)"
 cat > "$APPIMG_META/requirements.txt" << EOF
 PyQt6>=6.4
+PyQt6-Qt6>=6.4
 watchdog>=3.0
 local+linxpad
 EOF
