@@ -50,7 +50,7 @@ echo "All checks passed"
 INNEREOF
 
 docker run --rm \
-    -v "$TARBALL:/tmp/linxpad.tar.gz:ro,z" \
+    -v "$(realpath "$TARBALL"):/tmp/linxpad.tar.gz:ro,z" \
     -v "$INNER:/build-inner.sh:ro,z" \
     "$IMAGE" \
     bash /build-inner.sh

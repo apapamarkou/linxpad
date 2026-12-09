@@ -8,7 +8,10 @@ PKG_FILE="${1:-}"
 [[ -f "$PKG_FILE" ]] || { echo "✗ Package not found: $PKG_FILE"; exit 1; }
 command -v docker >/dev/null 2>&1 || { echo "⚠ docker not found — skipping"; exit 2; }
 
+# Convert to absolute path for Docker
+PKG_FILE="$(cd "$(dirname "$PKG_FILE")" && pwd)/$(basename "$PKG_FILE")"
 PKG_NAME="$(basename "$PKG_FILE")"
+
 echo "→ Testing $PKG_NAME on Arch Linux"
 echo "→ Pulling Docker image: archlinux:latest"
 docker pull archlinux:latest

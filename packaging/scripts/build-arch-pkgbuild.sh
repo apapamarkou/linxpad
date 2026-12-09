@@ -49,12 +49,33 @@ $SUMS_LINE
 
 build() {
     cd "\$srcdir/linxpad-\$pkgver"
-    python -m pip wheel --no-build-isolation --no-deps -w dist .
+    python -m hatchling build
 }
 
 package() {
     cd "\$srcdir/linxpad-\$pkgver"
-    python -m pip install --no-deps --root="\$pkgdir" --prefix=/usr dist/linxpad-*.whl
+    
+    # Manual wheel installation (avoids pip XML bug in Python 3.14)
+    local wheel="\$(ls dist/linxpad-*.whl)"
+    local pyver="\$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+    local sitelib="\$pkgdir/usr/lib/python\$pyver/site-packages"
+    
+    python -m zipfile -e "\$wheel" "\$pkgdir/tmp"
+    mkdir -p "\$sitelib"
+    cp -r "\$pkgdir/tmp/linxpad" "\$sitelib/"
+    cp -r "\$pkgdir/tmp/linxpad-"*".dist-info" "\$sitelib/"
+    rm -rf "\$pkgdir/tmp"
+    
+    # Create entry point
+    mkdir -p "\$pkgdir/usr/bin"
+    cat > "\$pkgdir/usr/bin/linxpad" << 'ENTRY'
+#!/usr/bin/python
+import sys
+from linxpad.cli import main
+sys.exit(main())
+ENTRY
+    chmod +x "\$pkgdir/usr/bin/linxpad"
+    
     install -Dm644 src/linxpad/icons/linxpad.png \
         "\$pkgdir/usr/share/icons/hicolor/256x256/apps/linxpad.png"
     install -Dm644 src/linxpad/icons/linxpad-glow.png \

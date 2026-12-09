@@ -150,7 +150,11 @@ install_deps_fedora() {
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python3-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(gtk3)
     info "Installing dependencies for Fedora..."
-    sudo dnf install -y "${pkgs[@]}"
+    if [[ $EUID -eq 0 ]]; then
+        dnf install -y "${pkgs[@]}"
+    else
+        sudo dnf install -y "${pkgs[@]}"
+    fi
 }
 
 install_deps_opensuse() {
@@ -161,7 +165,11 @@ install_deps_opensuse() {
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python3-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(gtk3)
     info "Installing dependencies for openSUSE..."
-    sudo zypper install -y "${pkgs[@]}"
+    if [[ $EUID -eq 0 ]]; then
+        zypper install -y "${pkgs[@]}"
+    else
+        sudo zypper install -y "${pkgs[@]}"
+    fi
 }
 
 install_deps_debian() {
@@ -172,7 +180,11 @@ install_deps_debian() {
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python3-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(libgtk-3-bin)
     info "Installing dependencies for Debian/Ubuntu..."
-    sudo apt-get install -y "${pkgs[@]}"
+    if [[ $EUID -eq 0 ]]; then
+        apt-get install -y "${pkgs[@]}"
+    else
+        sudo apt-get install -y "${pkgs[@]}"
+    fi
 }
 
 install_deps_arch() {
@@ -183,7 +195,11 @@ install_deps_arch() {
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(gtk3)
     info "Installing dependencies for Arch..."
-    sudo pacman -S --noconfirm "${pkgs[@]}"
+    if [[ $EUID -eq 0 ]]; then
+        pacman -S --noconfirm "${pkgs[@]}"
+    else
+        sudo pacman -S --noconfirm "${pkgs[@]}"
+    fi
 }
 
 if [[ $MISSING_DEPS -gt 0 ]]; then
