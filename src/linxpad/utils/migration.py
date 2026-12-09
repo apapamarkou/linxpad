@@ -122,10 +122,14 @@ def migrate_v2_to_v3(state: dict) -> dict:
 def _is_uuid(s: str) -> bool:
     """Return True if *s* looks like a UUID (8-4-4-4-12 hex)."""
     import re
-    return bool(re.fullmatch(
-        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-        s, re.IGNORECASE,
-    ))
+
+    return bool(
+        re.fullmatch(
+            r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            s,
+            re.IGNORECASE,
+        )
+    )
 
 
 def _migrate_v2_to_v3(state: dict) -> dict:

@@ -141,7 +141,7 @@ class IconResolver:
 
     def get_pixmap(self, icon_path: str, size: int):
         """Return a cached QPixmap scaled to ``size`` for ``icon_path`` (None if unloadable)."""
-        from PyQt6.QtCore import Qt, QRectF
+        from PyQt6.QtCore import QRectF, Qt
         from PyQt6.QtGui import QPainter, QPixmap
         from PyQt6.QtSvg import QSvgRenderer
 
