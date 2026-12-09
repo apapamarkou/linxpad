@@ -1,0 +1,96 @@
+name: Build Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Packages to build"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - fedora-44
+          - opensuse-tumbleweed
+          - debian-13
+          - ubuntu-24.04
+          - ubuntu-26.04
+          - arch-pkgbuild
+          - appimage
+          - tarball
+          - src-tarball
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: |
+          case "${{ inputs.packages }}" in
+            all)
+              echo 'matrix=["fedora-44","opensuse-tumbleweed","debian-13","ubuntu-24.04","ubuntu-26.04","arch-pkgbuild","appimage","tarball","src-tarball"]' >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "matrix=[\"${{ inputs.packages }}\"]" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+  build:
+    needs: resolve
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(needs.resolve.outputs.matrix) }}
+    name: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build ${{ matrix.package }}
+        env:
+          PKG: ${{ matrix.package }}
+        run: |
+          SCRIPTS=packaging/scripts
+          case "$PKG" in
+            fedora-*)
+              VER="${PKG#fedora-}"
+              bash "$SCRIPTS/build-fedora-rpm.sh" "$VER"
+              ;;
+            opensuse-*)
+              VER="${PKG#opensuse-}"
+              bash "$SCRIPTS/build-opensuse-rpm.sh" "$VER"
+              ;;
+            debian-*)
+              VER="${PKG#debian-}"
+              bash "$SCRIPTS/build-deb.sh" "$VER"
+              ;;
+            ubuntu-*)
+              VER="${PKG#ubuntu-}"
+              bash "$SCRIPTS/build-deb.sh" "$VER"
+              ;;
+            arch-pkgbuild)
+              bash "$SCRIPTS/build-arch-pkgbuild.sh"
+              ;;
+            appimage)
+              bash "$SCRIPTS/build-appimage.sh"
+              ;;
+            tarball)
+              bash "$SCRIPTS/build-tarball.sh"
+              ;;
+            src-tarball)
+              bash "$SCRIPTS/build-src-tarball.sh"
+              ;;
+          esac
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package }}
+          path: packaging/output/
+          if-no-files-found: warn

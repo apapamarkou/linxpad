@@ -28,6 +28,7 @@ WHEEL_DIR="$(mktemp -d)"
 python3 -m pip wheel "$REPO_ROOT" --no-deps -w "$WHEEL_DIR" -q
 
 docker run --rm \
+    --dns 8.8.8.8 \
     -v "$REPO_ROOT:/src:ro,z" \
     -v "$OUTPUT:/output:z" \
     -v "$WHEEL_DIR:/wheels:ro,z" \
