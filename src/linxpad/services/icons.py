@@ -165,12 +165,13 @@ class IconResolver:
                 renderer.render(p, QRectF(0, 0, size, size))
             else:
                 aspect = vp.width() / vp.height()
+                s = float(size)
                 if aspect >= 1.0:
-                    w, h = size, size / aspect
+                    w, h = s, s / aspect
                 else:
-                    w, h = size * aspect, size
-                x = (size - w) / 2
-                y = (size - h) / 2
+                    w, h = s * aspect, s
+                x = (s - w) / 2.0
+                y = (s - h) / 2.0
                 renderer.render(p, QRectF(x, y, w, h))
             p.end()
         else:
