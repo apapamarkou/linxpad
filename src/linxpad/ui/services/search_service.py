@@ -62,6 +62,7 @@ class WebSearchController:
         self._on_results = on_results
         self._enabled = web_search_enabled
         self._worker: WebSearchWorker | None = None
+        self._retired: set = set()
         self._timer = QTimer()
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._run)
@@ -104,9 +105,20 @@ class WebSearchController:
         """Release worker reference and stop timeout timer."""
         self._stop_thread_timeout_timer()
         self._thread_start_time = None
-        if self._worker:
-            self._worker.deleteLater()
+        w = self._worker
+        if w:
             self._worker = None
+            if w.isRunning():
+                # Keep a reference until the OS thread exits, else Qt aborts
+                # with "QThread: Destroyed while thread is still running".
+                self._retired.add(w)
+                w.finished.connect(lambda w=w: self._retire_done(w))
+            else:
+                w.deleteLater()
+
+    def _retire_done(self, w) -> None:
+        self._retired.discard(w)
+        w.deleteLater()
 
     def _stop_thread_timeout_timer(self) -> None:
         """Stop the thread timeout timer if running."""
