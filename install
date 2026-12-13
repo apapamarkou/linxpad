@@ -105,6 +105,7 @@ fi
 MISSING_PYTHON=0
 MISSING_PIP=0
 MISSING_PYQT6=0
+MISSING_QTSVG=0
 MISSING_WATCHDOG=0
 MISSING_GTK_LAUNCH=0
 
@@ -114,6 +115,9 @@ python3 -m pip --version &>/dev/null 2>&1 || MISSING_PIP=1
 command -v gtk-launch &>/dev/null || MISSING_GTK_LAUNCH=1
 if [[ $MISSING_PYTHON -eq 0 ]]; then
     python3 -c "import PyQt6" &>/dev/null 2>&1 || MISSING_PYQT6=1
+    if [[ $MISSING_PYQT6 -eq 0 ]]; then
+        python3 -c "from PyQt6.QtSvg import QSvgRenderer" &>/dev/null 2>&1 || MISSING_QTSVG=1
+    fi
     python3 -c "import watchdog" &>/dev/null 2>&1 || MISSING_WATCHDOG=1
 fi
 
@@ -124,6 +128,7 @@ if [[ $MISSING_DEPS -gt 0 ]]; then
     [[ $MISSING_PYTHON   -eq 1 ]] && MISSING_LIST+=("python3 >= 3.11")
     [[ $MISSING_PIP      -eq 1 ]] && MISSING_LIST+=("python3-pip")
     [[ $MISSING_PYQT6    -eq 1 ]] && MISSING_LIST+=("python3-pyqt6 (PyQt6 >= 6.4)")
+    [[ $MISSING_QTSVG    -eq 1 ]] && MISSING_LIST+=("PyQt6 SVG support (python3-pyqt6.qtsvg / qt6-svg)")
     [[ $MISSING_WATCHDOG -eq 1 ]] && MISSING_LIST+=("python3-watchdog (watchdog >= 3.0)")
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && MISSING_LIST+=("gtk-launch (gtk3 / libgtk-3-bin)")
     warn "Missing: ${MISSING_LIST[*]}"
@@ -147,6 +152,7 @@ install_deps_fedora() {
     [[ $MISSING_PYTHON   -eq 1 ]] && pkgs+=(python3)
     [[ $MISSING_PIP      -eq 1 ]] && pkgs+=(python3-pip)
     [[ $MISSING_PYQT6    -eq 1 ]] && pkgs+=(python3-pyqt6)
+    [[ $MISSING_QTSVG    -eq 1 ]] && pkgs+=(python3-pyqt6-qtsvg)
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python3-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(gtk3)
     info "Installing dependencies for Fedora..."
@@ -162,6 +168,7 @@ install_deps_opensuse() {
     [[ $MISSING_PYTHON   -eq 1 ]] && pkgs+=(python3)
     [[ $MISSING_PIP      -eq 1 ]] && pkgs+=(python3-pip)
     [[ $MISSING_PYQT6    -eq 1 ]] && pkgs+=(python3-qt6)
+    [[ $MISSING_QTSVG    -eq 1 ]] && pkgs+=(python3-qt6-svg)
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python3-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(gtk3)
     info "Installing dependencies for openSUSE..."
@@ -177,6 +184,7 @@ install_deps_debian() {
     [[ $MISSING_PYTHON   -eq 1 ]] && pkgs+=(python3)
     [[ $MISSING_PIP      -eq 1 ]] && pkgs+=(python3-pip)
     [[ $MISSING_PYQT6    -eq 1 ]] && pkgs+=(python3-pyqt6)
+    [[ $MISSING_QTSVG    -eq 1 ]] && pkgs+=(python3-pyqt6.qtsvg)
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python3-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(libgtk-3-bin)
     info "Installing dependencies for Debian/Ubuntu..."
@@ -192,6 +200,7 @@ install_deps_arch() {
     [[ $MISSING_PYTHON   -eq 1 ]] && pkgs+=(python)
     [[ $MISSING_PIP      -eq 1 ]] && pkgs+=(python-pip)
     [[ $MISSING_PYQT6    -eq 1 ]] && pkgs+=(python-pyqt6)
+    [[ $MISSING_QTSVG    -eq 1 ]] && pkgs+=(qt6-svg)
     [[ $MISSING_WATCHDOG -eq 1 ]] && pkgs+=(python-watchdog)
     [[ $MISSING_GTK_LAUNCH -eq 1 ]] && pkgs+=(gtk3)
     info "Installing dependencies for Arch..."
@@ -235,6 +244,7 @@ if [[ $MISSING_DEPS -gt 0 ]]; then
         [[ $MISSING_PYTHON   -eq 1 ]] && echo "    • python3 >= 3.11"
         [[ $MISSING_PIP      -eq 1 ]] && echo "    • pip (python3-pip)"
         [[ $MISSING_PYQT6    -eq 1 ]] && echo "    • PyQt6 >= 6.4"
+        [[ $MISSING_QTSVG    -eq 1 ]] && echo "    • PyQt6 SVG support (QtSvg)"
         [[ $MISSING_WATCHDOG -eq 1 ]] && echo "    • watchdog >= 3.0"
         [[ $MISSING_GTK_LAUNCH -eq 1 ]] && echo "    • gtk-launch (gtk3 / libgtk-3-bin)"
         exit 1

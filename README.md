@@ -30,6 +30,7 @@ A macOS-style fullscreen application launcher for Linux, supporting both X11 and
 
 - Python 3.11 or newer
 - PyQt6 >= 6.4
+- PyQt6 SVG support (`python3-pyqt6.qtsvg` on Debian/Ubuntu/Mint, `qt6-svg` on Arch)
 - watchdog >= 3.0
 
 The requirements are automatically handled by the installers.
