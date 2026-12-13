@@ -15,7 +15,7 @@
 # Also usable on the host: pip install -r requirements-dev.txt
 
 # ── Runtime (duplicated here for convenience in the container) ────────────────
-PyQt6>=6.4
+PyQt6>=6.4          # pip wheel includes QtSvg (needed for SVG icons)
 watchdog>=3.0
 
 # ── Build / packaging ─────────────────────────────────────────────────────────

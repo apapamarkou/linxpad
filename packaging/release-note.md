@@ -30,6 +30,7 @@
 - Arch PKGBUILD, AppImage build and checksum verification are stricter, and `make release` checks that all version files match.
 - The desktop entry is consistent between the Makefile and packages.
 - CI validates packaging and runs a Python version matrix.
+- The installer and Arch package now require PyQt6 SVG support (`qt6-svg` on Arch). Without it, SVG icons fall back to generated letter icons.
 
 ---
 **Full changelog:** https://github.com/apapamarkou/linxpad/compare/v1.5.0...v1.6.0

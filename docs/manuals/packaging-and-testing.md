@@ -132,6 +132,8 @@ bash packaging/tests/test-tarball.sh       packaging/output/linxpad-1.1.0-linux.
 
 ### openSUSE RPM
 
+All packages must depend on the PyQt6 SVG module (`python3-pyqt6-qtsvg` on Fedora, `python3-qt6-svg` on openSUSE, `python3-pyqt6.qtsvg` on Debian/Ubuntu/Mint, `qt6-svg` on Arch). Without it SVG icons fall back to generated letter icons.
+
 The spec is patched at build time to replace `python3-pyqt6` (Fedora name) with `python3-qt6` (openSUSE name). The test uses `--no-gpg-checks` because the RPM is unsigned.
 
 ### Debian / Ubuntu .deb
