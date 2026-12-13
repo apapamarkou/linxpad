@@ -35,6 +35,7 @@ class FakeWorker:
         self.deleteLater = MagicMock()
         self.results_ready = MagicMock()
         self.search_done = MagicMock()
+        self.finished = MagicMock()
         FakeWorker.instances.append(self)
 
     def start(self):
@@ -141,7 +142,11 @@ def test_run_replaces_running_worker(ctrl, fake_worker):
     ctrl._pending = "second long query"
     ctrl._run()
     first.quit.assert_called_once()
+    assert first in ctrl._retired
+    first.deleteLater.assert_not_called()
+    ctrl._retire_done(first)
     first.deleteLater.assert_called_once()
+    assert first not in ctrl._retired
     assert ctrl._worker is fake_worker.instances[1]
 
 
@@ -149,6 +154,8 @@ def test_cleanup_worker_releases_reference(ctrl, fake_worker):
     ctrl._run()
     w = ctrl._worker
     ctrl._cleanup_worker()
+    assert w in ctrl._retired
+    ctrl._retire_done(w)
     w.deleteLater.assert_called_once()
     assert ctrl._worker is None
     assert ctrl._thread_start_time is None
