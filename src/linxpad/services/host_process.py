@@ -9,9 +9,12 @@ from collections.abc import Mapping
 logger = logging.getLogger(__name__)
 
 
+_APPIMAGE_VARS = {"LD_LIBRARY_PATH", "ARGV0", "APPIMAGE", "APPDIR", "OWD"}
+
+
 def host_env(environ: Mapping[str, str] = os.environ) -> dict[str, str]:
     """Environment for host binaries (strip AppImage LD_LIBRARY_PATH)."""
-    env = {k: v for k, v in environ.items() if k != "LD_LIBRARY_PATH"}
+    env = {k: v for k, v in environ.items() if k not in _APPIMAGE_VARS}
     if "APPDIR" in environ:
         env["PATH"] = environ.get("PATH_ORIG") or environ.get("PATH", "")
     return env

@@ -31,7 +31,10 @@ def test_host_env_property(env):
     result = host_env(env)
     assert env == original
     assert "LD_LIBRARY_PATH" not in result
-    expected = {k: v for k, v in env.items() if k not in ("LD_LIBRARY_PATH", "PATH")}
+    assert not {"ARGV0", "APPIMAGE", "APPDIR", "OWD"} & result.keys()
+    expected = {
+        k: v for k, v in env.items() if k not in ("LD_LIBRARY_PATH", "PATH", "APPDIR")
+    }
     if "APPDIR" in env:
         assert result["PATH"] == (env.get("PATH_ORIG") or env.get("PATH", ""))
     elif "PATH" in env:
