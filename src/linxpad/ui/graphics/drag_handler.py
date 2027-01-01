@@ -224,7 +224,7 @@ class DragHandler:
             # Use a temporary ghost item stored in the session.
             others = list(scene.icon_items)
             compact = [it.item for it in others]
-            preview: list[dict | None] = compact[:insert_idx] + [None] + compact[insert_idx:]
+            preview: list[dict | None] = [*compact[:insert_idx], None, *compact[insert_idx:]]
             self._stop_anims()
             if d.foreign_ghost is None:
                 d.foreign_ghost = IconItem(
@@ -248,7 +248,7 @@ class DragHandler:
         else:
             # Same page: reuse the dragging icon as the ghost widget.
             compact = d.compact_items
-            preview = compact[:insert_idx] + [None] + compact[insert_idx:]
+            preview = [*compact[:insert_idx], None, *compact[insert_idx:]]
             by_id = {it.item_id: it for it in scene.icon_items if it.item_id != d.src_id}
             others_iter = iter([by_id[item["id"]] for item in compact])
             self._stop_anims()

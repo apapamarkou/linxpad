@@ -18,7 +18,7 @@ to the window for remove-from-folder, background click to return to main.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QMimeData, Qt, pyqtSignal
+from PyQt6.QtCore import QMimeData, QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QDrag, QNativeGestureEvent, QPixmap
 from PyQt6.QtWidgets import QGraphicsView, QWidget
 
@@ -137,6 +137,7 @@ class FolderView(QGraphicsView):
         if icon.icon_pixmap():
             px = icon.icon_pixmap()
             ghost = QPixmap(px.size())
+            ghost.setDevicePixelRatio(px.devicePixelRatio())
             ghost.fill(Qt.GlobalColor.transparent)
             from PyQt6.QtGui import QPainter
 
@@ -145,7 +146,8 @@ class FolderView(QGraphicsView):
             p.drawPixmap(0, 0, px)
             p.end()
             drag.setPixmap(ghost)
-            drag.setHotSpot(ghost.rect().center())
+            size = ghost.deviceIndependentSize()
+            drag.setHotSpot(QPoint(round(size.width() / 2), round(size.height() / 2)))
 
         drag.exec(Qt.DropAction.MoveAction)
 

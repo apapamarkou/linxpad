@@ -43,6 +43,9 @@ packaging/output/
 htmlcov/
 .hypothesis/
 
+# Local logs
+logs/
+
 # KDE folder metadata
 .directory
 Archive.zip

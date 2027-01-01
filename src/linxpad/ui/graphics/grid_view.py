@@ -195,9 +195,9 @@ class GridView(QGraphicsView):
         self._cell = cell
         for scene in self._pages:
             scene.set_cell_size(cell, self._font_size)
-        scene = self.current_scene()
-        if scene:
-            self.setSceneRect(scene.sceneRect())
+        current = self.current_scene()
+        if current:
+            self.setSceneRect(current.sceneRect())
 
     # ── page animation ────────────────────────────────────────────────────────
 
@@ -271,7 +271,7 @@ class GridView(QGraphicsView):
 
     # ── wheel / touchpad swipe ────────────────────────────────────────────────
 
-    def wheelEvent(self, event: QWheelEvent) -> None:
+    def wheelEvent(self, event: QWheelEvent | None) -> None:
         px = event.pixelDelta()
         angle = event.angleDelta()
         if px.x() != 0:
@@ -347,6 +347,7 @@ class GridView(QGraphicsView):
         if icon.icon_pixmap():
             px = icon.icon_pixmap()
             ghost = QPixmap(px.size())
+            ghost.setDevicePixelRatio(px.devicePixelRatio())
             ghost.fill(Qt.GlobalColor.transparent)
             from PyQt6.QtGui import QPainter
 
@@ -355,7 +356,8 @@ class GridView(QGraphicsView):
             p.drawPixmap(0, 0, px)
             p.end()
             drag.setPixmap(ghost)
-            drag.setHotSpot(ghost.rect().center())
+            size = ghost.deviceIndependentSize()
+            drag.setHotSpot(QPoint(round(size.width() / 2), round(size.height() / 2)))
 
         drag.exec(Qt.DropAction.MoveAction)
         # After drag.exec returns

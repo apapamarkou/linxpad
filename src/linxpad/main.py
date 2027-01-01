@@ -100,9 +100,6 @@ def main() -> None:
         if save_blocked:
             parts.append("Saving is disabled to avoid overwriting your data.")
         QMessageBox.warning(None, "Linxpad", "\n\n".join(parts))
-    if state.is_first_run():
-        state.apply_scan_results(scanner.scan())
-
     worker = ScannerWorker(scanner)
     window = LauncherWindow(state, worker, settings)
     window.show()

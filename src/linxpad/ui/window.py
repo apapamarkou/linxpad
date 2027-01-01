@@ -91,6 +91,9 @@ class LauncherWindow(QMainWindow):
         self._setup_icon_theme()
         self._build_ui()
         self.refresh_display()
+        self._loading = bool(state.is_first_run())
+        if self._loading:
+            self._static_title.setText("Loading applications…")
         self.setFocus()
 
         self._worker.results_ready.connect(self._on_scan_done)
@@ -524,6 +527,10 @@ class LauncherWindow(QMainWindow):
 
     def _on_scan_done(self, results: list) -> None:
         changed = self.state.apply_scan_results(results)
+        if self._loading:
+            self._loading = False
+            if not self._search.text():
+                self._static_title.setText("Applications")
         self._check_save_result()
         if changed and not self._search.text():
             self.refresh_display()
@@ -732,7 +739,7 @@ class LauncherWindow(QMainWindow):
             if w is self._grid_view or w is self._folder_view:
                 super().mousePressEvent(event)
                 return
-            w = w.parent()
+            w = w.parentWidget()
         self._on_background_click()
 
     def _on_background_click(self) -> None:

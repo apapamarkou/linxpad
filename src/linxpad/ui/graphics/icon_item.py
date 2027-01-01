@@ -25,7 +25,12 @@ from PyQt6.QtCore import QPointF, QRectF, QSizeF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QGraphicsWidget, QStyleOptionGraphicsItem, QWidget
 
-from ..components.icon_utils import app_pixmap, folder_collage_pixmap, folder_pixmap
+from ..components.icon_utils import (
+    app_pixmap,
+    draw_fitted,
+    folder_collage_pixmap,
+    folder_pixmap,
+)
 from ..theme import (
     C_DROP_TARGET_BG,
     C_DROP_TARGET_BORDER,
@@ -105,10 +110,12 @@ class IconItem(QGraphicsWidget):
         self.update()
 
     def set_cell_size(self, size: int, font_size: int) -> None:
+        resized = int(size * 0.55) != int(self._cell * 0.55)
         self._cell = size
         self._font_size = font_size
         self.resize(QSizeF(size, size))
-        self._load_pixmap()
+        if resized:
+            self._load_pixmap()
         self.update()
 
     def icon_pixmap(self) -> QPixmap | None:
@@ -121,8 +128,8 @@ class IconItem(QGraphicsWidget):
 
     def paint(
         self,
-        painter: QPainter,
-        option: QStyleOptionGraphicsItem,
+        painter: QPainter | None,
+        option: QStyleOptionGraphicsItem | None,
         widget: QWidget | None = None,
     ) -> None:
         r = self.boundingRect().adjusted(1, 1, -1, -1)
@@ -134,17 +141,8 @@ class IconItem(QGraphicsWidget):
             painter.setBrush(C_GHOST_BG)
             painter.drawRoundedRect(r, radius, radius)
             if self._pixmap and not self._pixmap.isNull():
-                icon_size = int(self._cell * 0.55)
-                px = self._pixmap.scaled(
-                    icon_size,
-                    icon_size,
-                    Qt.AspectRatioMode.KeepAspectRatio,
-                    Qt.TransformationMode.SmoothTransformation,
-                )
-                x = (self._cell - px.width()) // 2
-                y = int(self._cell * 0.12)
                 painter.setOpacity(0.25)
-                painter.drawPixmap(x, y, px)
+                self._draw_icon(painter)
                 painter.setOpacity(1.0)
             return
 
@@ -176,16 +174,7 @@ class IconItem(QGraphicsWidget):
 
         # Icon
         if self._pixmap and not self._pixmap.isNull():
-            icon_size = int(self._cell * 0.55)
-            px = self._pixmap.scaled(
-                icon_size,
-                icon_size,
-                Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-            x = (self._cell - px.width()) // 2
-            y = int(self._cell * 0.12)
-            painter.drawPixmap(x, y, px)
+            self._draw_icon(painter)
 
         # Label
         name = self._item.get("name", "")
@@ -202,6 +191,10 @@ class IconItem(QGraphicsWidget):
         painter.drawText(
             label_rect, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, name
         )
+
+    def _draw_icon(self, painter: QPainter) -> None:
+        box = int(self._cell * 0.55)
+        draw_fitted(painter, self._pixmap, (self._cell - box) // 2, int(self._cell * 0.12), box)
 
     # ── hover ─────────────────────────────────────────────────────────────────
 

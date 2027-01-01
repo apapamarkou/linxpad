@@ -92,6 +92,7 @@ class DesktopScanner:
 
     def _scan_dirs(self, dirs: list) -> list[dict]:
         found, seen = [], set()
+        self._icons.begin_scan()
         for d in dirs:
             if not os.path.isdir(d):
                 continue

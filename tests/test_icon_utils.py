@@ -39,7 +39,7 @@ def test_c1_stale_cached_path():
     """
     item = {"icon_name": "firefox", "icon": None, "name": "Firefox"}
     resolver = MagicMock()
-    resolver.resolve.return_value = "/nonexistent/icons/firefox.png"
+    resolver.resolve_cached.return_value = "/nonexistent/icons/firefox.png"
     result = app_pixmap(item, 48, resolver)
     assert not result.isNull(), (
         "Expected non-null letter-avatar pixmap, got null. "

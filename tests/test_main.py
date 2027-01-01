@@ -107,12 +107,12 @@ def test_migration_error_warns_but_continues(env):
     env["LauncherWindow"].return_value.show.assert_called_once()
 
 
-def test_first_run_scans(env):
+def test_first_run_does_not_scan_before_window(env):
     env["LauncherState"].return_value.is_first_run.return_value = True
     with pytest.raises(SystemExit):
         m.main()
-    env["DesktopScanner"].return_value.scan.assert_called_once()
-    env["LauncherState"].return_value.apply_scan_results.assert_called_once()
+    env["DesktopScanner"].return_value.scan.assert_not_called()
+    env["LauncherWindow"].return_value.show.assert_called_once()
 
 
 def test_signals_and_cleanup_connected(env):

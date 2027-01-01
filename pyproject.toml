@@ -66,19 +66,18 @@ ignore = ["E501"]
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
-check_untyped_defs = false
+check_untyped_defs = true
 
 # PyQt6 stubs: pyqtSignal(...) is flagged for a missing "arguments" kwarg (stub quirk, signals work at runtime).
 [[tool.mypy.overrides]]
 module = ["linxpad.core.scanner_worker", "linxpad.services.websearch", "linxpad.services.filesearch", "linxpad.utils.single_instance"]
 disable_error_code = ["call-arg", "union-attr"]
 
-# PyQt6 stubs declare many Qt getters as Optional (parent(), screen(), layout items, pixmaps), flagged as union-attr/arg-type/call-overload/call-arg;
-# Qt guarantees non-None here. Also: paint/wheelEvent overrides narrow Optional arguments (override); Qt-icon locals and drag payload lists
-# are inference limits (var-annotated, operator); QObject mixin filters pass a parent (arg-type); grid_view assigns an Optional scene (assignment).
+# PyQt6 stubs declare many Qt getters as Optional (parent(), screen(), layout items, pixmaps), flagged as union-attr/arg-type;
+# Qt guarantees non-None here.
 [[tool.mypy.overrides]]
 module = ["linxpad.ui.*"]
-disable_error_code = ["call-arg", "union-attr", "arg-type", "call-overload", "override", "assignment", "var-annotated", "operator"]
+disable_error_code = ["union-attr", "arg-type"]
 
 # watchdog's Observer is a runtime-selected alias, not a static type.
 [[tool.mypy.overrides]]
