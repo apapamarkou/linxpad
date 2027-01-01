@@ -11,7 +11,9 @@ BuildArch:      noarch
 BuildRequires:  python3-pip
 Requires:       python3 >= 3.11
 Requires:       python3-pyqt6 >= 6.4
+%if !0%{?fedora}
 Requires:       python3-pyqt6-qtsvg
+%endif
 Requires:       python3-watchdog >= 3.0
 Requires:       gtk3
 

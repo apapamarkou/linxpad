@@ -57,7 +57,7 @@ fi
 if [[ "$choices" == *"1"* ]]; then
     header "Fedora RPMs"
     for ver in $(conf_versions "fedora-versions"); do
-        pkg="$(ls "$OUTPUT"/linxpad-*.fc${ver}.noarch.rpm 2>/dev/null | head -1)"
+        pkg="$(ls "$OUTPUT"/linxpad-*.fc${ver}.noarch.rpm 2>/dev/null | head -1 || true)"
         if [[ -n "$pkg" ]]; then
             run_test "Fedora $ver RPM" "$TESTS/test-fedora-rpm.sh" "$pkg" "$ver"
         else
@@ -71,7 +71,7 @@ fi
 if [[ "$choices" == *"2"* ]]; then
     header "openSUSE RPMs"
     for ver in $(conf_versions "opensuse-versions"); do
-        pkg="$(ls "$OUTPUT"/linxpad-*.opensuse*.noarch.rpm 2>/dev/null | head -1)"
+        pkg="$(ls "$OUTPUT"/linxpad-*.opensuse*.noarch.rpm 2>/dev/null | head -1 || true)"
         if [[ -n "$pkg" ]]; then
             run_test "openSUSE $ver RPM" "$TESTS/test-opensuse-rpm.sh" "$pkg" "$ver"
         else
@@ -85,7 +85,7 @@ fi
 if [[ "$choices" == *"3"* ]]; then
     header "Debian .debs"
     for ver in $(conf_versions "debian-versions"); do
-        pkg="$(ls "$OUTPUT"/linxpad_*~${ver}.deb 2>/dev/null | head -1)"
+        pkg="$(ls "$OUTPUT"/linxpad_*~${ver}.deb 2>/dev/null | head -1 || true)"
         if [[ -n "$pkg" ]]; then
             run_test "Debian $ver .deb" "$TESTS/test-deb.sh" "$pkg" "$ver"
         else
@@ -99,7 +99,7 @@ fi
 if [[ "$choices" == *"4"* ]]; then
     header "Ubuntu .debs"
     for ver in $(conf_versions "ubuntu-versions"); do
-        pkg="$(ls "$OUTPUT"/linxpad_*~${ver}.deb 2>/dev/null | head -1)"
+        pkg="$(ls "$OUTPUT"/linxpad_*~${ver}.deb 2>/dev/null | head -1 || true)"
         if [[ -n "$pkg" ]]; then
             run_test "Ubuntu $ver .deb" "$TESTS/test-deb.sh" "$pkg" "$ver"
         else
@@ -112,7 +112,7 @@ fi
 # ── Arch package ──────────────────────────────────────────────────────────────
 if [[ "$choices" == *"5"* ]]; then
     header "Arch package"
-    pkg="$(ls "$OUTPUT"/arch/linxpad-*.pkg.tar.zst 2>/dev/null | head -1)"
+    pkg="$(ls "$OUTPUT"/arch/linxpad-*.pkg.tar.zst 2>/dev/null | head -1 || true)"
     if [[ -n "$pkg" ]]; then
         run_test "Arch package" "$TESTS/test-arch-pkg.sh" "$pkg"
     else
@@ -125,7 +125,7 @@ fi
 # ── Tarball installer ────────────────────────────────────────────────────────
 if [[ "$choices" == *"6"* ]]; then
     header "Tarball installer"
-    pkg="$(ls "$OUTPUT"/linxpad-*-linux.tar.gz 2>/dev/null | head -1)"
+    pkg="$(ls "$OUTPUT"/linxpad-*-linux.tar.gz 2>/dev/null | head -1 || true)"
     if [[ -z "$pkg" ]]; then
         warn "No tarball found in $OUTPUT — skipping"
         SKIP=$((SKIP + 1))
