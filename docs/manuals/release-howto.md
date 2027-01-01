@@ -16,8 +16,8 @@ these files by hand:
 
 | File | What to change |
 |------|----------------|
-| `pyproject.toml` | `version = "1.6.0"` under `[project]` |
-| `packaging/debian/changelog` | Add a new top entry `linxpad (1.6.0) unstable; urgency=medium` |
+| `pyproject.toml` | `version = "1.7.0"` under `[project]` |
+| `packaging/debian/changelog` | Add a new top entry `linxpad (1.7.0) unstable; urgency=medium` |
 | `packaging/specs/linxpad.spec` | `Version:` line, and a new top entry in `%changelog` |
 | `packaging/release-note.md` | Release notes and compare link |
 
@@ -29,7 +29,7 @@ Then commit:
 
 ```bash
 git add pyproject.toml packaging/debian/changelog packaging/specs/linxpad.spec packaging/release-note.md
-git commit -m "chore: bump version to 1.6.0"
+git commit -m "chore: bump version to 1.7.0"
 git push origin main
 ```
 
@@ -82,8 +82,8 @@ leave a pushed tag that must be moved. Nothing in CI reacts to tags; the
 tag is only used when drafting the GitHub release in Step 5.
 
 ```bash
-git tag -a v1.6.0 -m "Release v1.6.0"
-git push origin v1.6.0
+git tag -a v1.7.0 -m "Release v1.7.0"
+git push origin v1.7.0
 ```
 
 ## Step 5 — Publish the release on GitHub
@@ -91,19 +91,19 @@ git push origin v1.6.0
 1. Go to [github.com/apapamarkou/linxpad/releases](https://github.com/apapamarkou/linxpad/releases)
 2. Click **Draft a new release**
 3. Select the tag you created in Step 4
-4. Set the release title to `v1.6.0`
+4. Set the release title to `v1.7.0`
 5. Write release notes (features, fixes, breaking changes)
 6. Upload all files from `packaging/output/`:
-   - `linxpad-1.6.0-linux.tar.gz` (binary tarball)
-   - `linxpad-1.6.0.tar.gz` (source tarball)
-   - `linxpad-1.6.0-1.fc43.noarch.rpm`
-   - `linxpad-1.6.0-1.fc44.noarch.rpm`
-   - `linxpad-1.6.0-1.opensusetumbleweed.noarch.rpm`
-   - `linxpad_1.6.0_all~24.04.deb`
-   - `linxpad_1.6.0_all~26.04.deb`
-   - `linxpad_1.6.0_all~13.deb`
-   - `packaging/output/arch/linxpad-1.6.0-1-any.pkg.tar.zst`
-   - `LinxPad-1.6.0-x86_64.AppImage`
+   - `linxpad-1.7.0-linux.tar.gz` (binary tarball)
+   - `linxpad-1.7.0.tar.gz` (source tarball)
+   - `linxpad-1.7.0-1.fc43.noarch.rpm`
+   - `linxpad-1.7.0-1.fc44.noarch.rpm`
+   - `linxpad-1.7.0-1.opensusetumbleweed.noarch.rpm`
+   - `linxpad_1.7.0_all~24.04.deb`
+   - `linxpad_1.7.0_all~26.04.deb`
+   - `linxpad_1.7.0_all~13.deb`
+   - `packaging/output/arch/linxpad-1.7.0-1-any.pkg.tar.zst`
+   - `LinxPad-1.7.0-x86_64.AppImage`
 7. Click **Publish release**
 
 ## Adding new target distro versions

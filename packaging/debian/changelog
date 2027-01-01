@@ -1,3 +1,8 @@
+linxpad (1.7.0) unstable; urgency=medium
+  * Improved icon lookup, HiDPI icon rendering and first-run loading.
+  * Fixed argument passing for applications launched in a terminal.
+  * Added SVG support packages to the install scripts.
+ -- Andrianos Papamarkou <papamarkoua@gmail.com>  Fri, 01 Jan 2027 00:00:00 +0000
 linxpad (1.6.0) unstable; urgency=medium
   * File search now runs on a worker thread with cancellation and skips hidden files.
   * Application discovery follows XDG directory priority and Hidden/OnlyShowIn/

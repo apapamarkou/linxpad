@@ -1,5 +1,5 @@
 Name:           linxpad
-Version:        1.6.0
+Version:        1.7.0
 Release:        1%{?dist}
 Summary:        A macOS-style fullscreen application launcher for Linux
 
@@ -56,7 +56,11 @@ gtk-update-icon-cache -f -t %{_datadir}/icons/hicolor &>/dev/null || :
 %{_datadir}/applications/linxpad.desktop
 
 %changelog
-* Mon Dec 07 2026 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.6.0
+* Fri Jan 01 2027 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.7.0
+- Improved icon lookup, HiDPI icon rendering and first-run loading
+- Fixed argument passing for applications launched in a terminal
+- Added SVG support packages to the install scripts
+* Mon Dec 07 2026 Andrianos Papamarkou <papamarkoua@gmail.com> - 1.7.0
 - File search runs on a worker thread with cancellation and skips hidden files
 - Application discovery follows XDG directory priority and Hidden/OnlyShowIn/NotShowIn/TryExec rules, with localized names
 - Applications are identified by desktop file ID so launch identity is stable
